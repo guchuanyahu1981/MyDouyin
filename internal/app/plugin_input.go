@@ -191,10 +191,10 @@ func (a *app) pluginInputControlRow(c *ui.Context, key, pluginID string) {
 		for i, m := range modes {
 			labels[i] = m.label()
 		}
-		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+		ui.Column(c).Width(118).Grow(1).Shrink(1).MinWidth(0).Gap(5).Children(func() {
 			ui.Text(c, tl(title)).FontSize(11.5).TextColor(pal.muted).SingleLine()
 			val := cur.label()
-			if trSelect(c.Key(key+subkey), &val, labels).Width(104).Label(tl(a11y)).Changed() {
+			if trSelect(c.Key(key+subkey), &val, labels).FillWidth().MinWidth(0).Label(tl(a11y)).Changed() {
 				for i, l := range labels {
 					if l == val {
 						*cur = modes[i]
@@ -205,7 +205,7 @@ func (a *app) pluginInputControlRow(c *ui.Context, key, pluginID string) {
 			}
 		})
 	}
-	ui.Row(c.Key(key)).Wrap().Gap(10).AlignItems(ui.Center).Children(func() {
+	ui.Row(c.Key(key)).Gap(10).Children(func() {
 		pick("↑/↓ 键", "-updown", "插件 ↑/↓ 键行为选择", &pref.UpDown, upDown)
 		pick("画面滚轮", "-wheel", "插件画面滚轮行为选择", &pref.Wheel, wheel)
 		pick("画面", "-fit", "插件画面适配选择", &pref.Fit, []pluginInputMode{pluginInputDefault, pluginFitContain, pluginFitCover})

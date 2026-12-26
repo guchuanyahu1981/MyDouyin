@@ -1015,6 +1015,9 @@ type app struct {
 	pluginMarketLoading   bool
 	pluginMarketFilter    string
 	pluginMarketDraft     string
+	pluginSourcesOpen     bool
+	pluginPrefsOpen       string // the plugin whose 播放偏好 show in 插件市场
+	pluginMenuOpen        string // the plugin whose ⋯ menu shows there
 	pluginMarketURLBox    ui.Handle
 	pluginURLPulling      bool
 	pluginInstalling      map[string]bool
