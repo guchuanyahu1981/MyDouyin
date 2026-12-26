@@ -1448,11 +1448,20 @@ func (a *app) renderDockBackToTop(c *ui.Context) {
 	}
 	left := dockLeft + (dockCollapsedW-dockBackToTopSize)/2
 	top := min(a.dockFrameRect.bottom+dockBackToTopGap, a.dockFrameRect.winH-dockBottomClear-dockBackToTopSize)
-	b := ui.ButtonBase(c.Key("dock-back-to-top")).Absolute().Left(left).Top(top).
+	if backToTopButton(c, "dock-back-to-top", func(b ui.Element) { b.Left(left).Top(top) }) {
+		a.backToTop.scrollToTop()
+	}
+}
+
+// backToTopButton draws the round "回到顶部" button where place puts it and
+// reports whether it was clicked.
+func backToTopButton(c *ui.Context, key string, place func(b ui.Element)) bool {
+	b := ui.ButtonBase(c.Key(key)).Absolute().
 		Size(dockBackToTopSize, dockBackToTopSize).Radius(dockBackToTopSize/2).
 		Center().FocusRing(false).Label(tl("回到顶部")).Tooltip(tl("回到顶部")).
 		Shadow(0, 10, 26, -6, pal.dockShadow).
 		ZIndex(35)
+	place(b)
 	look := glassLook()
 	look.Interactive = true
 	b.Material(look)
@@ -1467,9 +1476,7 @@ func (a *app) renderDockBackToTop(c *ui.Context) {
 	b.Children(func() {
 		ui.Icon(c, iconBackToTop).Size(18, 18).TextColor(color).AnimatePose(ui.Pose{Scale: iconScale}, ui.Snappy)
 	})
-	if b.Clicked() {
-		a.backToTop.scrollToTop()
-	}
+	return b.Clicked()
 }
 
 // dockRow draws one entry of a mode's left dock and reports whether it was

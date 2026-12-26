@@ -1304,6 +1304,13 @@ func (a *app) pluginTimelinePane(
 					Children(func() { body(barW) })
 			})
 		})
+		if top := (backToTopTarget{scroll: scroll}); beside && top.scrolled() {
+			if backToTopButton(c, key+"-to-top", func(b ui.Element) {
+				feedBarWheel(b, scroll).Right(feedBarRight).Bottom(dockBottomClear)
+			}) {
+				top.scrollToTop()
+			}
+		}
 	})
 }
 

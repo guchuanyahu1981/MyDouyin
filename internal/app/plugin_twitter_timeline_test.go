@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/egoist/mygo/ui"
+
 	"douyin/internal/plugin"
 )
 
@@ -2107,6 +2109,69 @@ func TestTimelineRepliesReadAsPosts(t *testing.T) {
 	tom, nasa, eve := gap("tom", "Look at this"), gap("nasa", "Thanks Tom"), gap("eve", "I agree with Tom")
 	if max(tom, nasa)-min(tom, nasa) > 0.01 || eve < tom+12 { // where a row stands rounds its floats
 		t.Errorf("words stand %v, %v and %v below the names; want only the third to say whom it answers", tom, nasa, eve)
+	}
+}
+
+// #1631: beside the list, the post open has a 回到顶部 of its own, each button
+// scrolling its own side alone.
+func TestTimelinePostBackToTop1631(t *testing.T) {
+	t.Parallel()
+	env := newPluginTestEnv(t)
+	fake := &fakeTimelinePlugin{signedIn: true, cardsByKey: map[string][]plugin.CatalogCard{}}
+	for i := range 30 {
+		fake.cardsByKey["home:home"] = append(fake.cardsByKey["home:home"], plugin.CatalogCard{
+			ID: fmt.Sprintf("p%d", i), Description: fmt.Sprintf("第%d条", i) + strings.Repeat("很长的正文。", 600), ContentKind: plugin.ContentKindGallery, Actors: []string{"NASA"},
+		})
+	}
+	registerFakeTimelineTwitter(t, env.a, fake)
+	env.tt.SetSize(1280, 900)
+	env.a.switchMode(pluginMode("twitter"))
+	p := env.a.activePlugin()
+	env.wait(t, "timeline", func() bool { return p.wf.scroll.MaxY > 900 })
+	env.a.pluginOpenCardFor(p, fake.cardsByKey["home:home"][3])
+	env.wait(t, "post beside the list", func() bool { return p.tl.detailScroll.MaxY > 700 })
+	listRight := p.tl.wheel.feedBox.X + p.tl.wheel.feedBox.W
+
+	button := func(ofPost bool) (at ui.Rect, ok bool) {
+		for _, in := range env.tt.AccessAll() {
+			if in.Name == "回到顶部" && (in.Bounds.X > listRight) == ofPost {
+				return in.Bounds, true
+			}
+		}
+		return ui.Rect{}, false
+	}
+	scroll := func(list, post float32) {
+		p.wf.scroll.Y, p.tl.detailScroll.Y = list, post
+		settleDockFrames(env.tt)
+	}
+	press := func(ofPost bool) {
+		t.Helper()
+		at, ok := button(ofPost)
+		if !ok {
+			t.Fatalf("no 回到顶部 (the post's: %v)", ofPost)
+		}
+		env.tt.ClickAt(at.X+at.W/2, at.Y+at.H/2)
+		env.tt.Advance(time.Second)
+		settleDockFrames(env.tt)
+	}
+
+	scroll(600, 0)
+	if _, ok := button(true); ok {
+		t.Fatal("a post at its top offers 回到顶部")
+	}
+	scroll(600, 700)
+	shot(t, env.tt, "twitter-post-to-top.png")
+	press(true)
+	if p.tl.detailScroll.Y >= 1 || p.wf.scroll.Y != 600 || p.top().openPost() != "p3" {
+		t.Fatalf("the post's button: post at %v, list at %v, open %q", p.tl.detailScroll.Y, p.wf.scroll.Y, p.top().openPost())
+	}
+	if _, ok := button(true); ok {
+		t.Fatal("back at its top the post still offers 回到顶部")
+	}
+	scroll(600, 700)
+	press(false)
+	if p.wf.scroll.Y >= 1 || p.tl.detailScroll.Y != 700 || p.top().openPost() != "p3" {
+		t.Fatalf("the list's button: list at %v, post at %v, open %q", p.wf.scroll.Y, p.tl.detailScroll.Y, p.top().openPost())
 	}
 }
 
