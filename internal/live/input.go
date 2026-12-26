@@ -46,10 +46,10 @@ var (
 	bareDomainRe = regexp.MustCompile(`(?i)^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|cn|net|org|tv|io|me|cc|co|app|dev|xyz|top|vip|gov|edu|hk|tw|jp|uk|de|fr|be|ai|gg|fm|ly|im|live|video|news|wiki|info|biz|pro|site|online|club|fun)(?::\d{2,5})?(?:[/?#][^\s"'<>]*)?$`)
 	localhostRe  = regexp.MustCompile(`(?i)^(?:localhost|127\.0\.0\.1)(?::\d{2,5})?(?:[/?#][^\s"'<>]*)?$`)
 	httpURLRe    = regexp.MustCompile(`(?i)https?://[^\s"'<>，。；！]+`)
-	embeddedRe   = regexp.MustCompile(`(?i)(?:[a-z0-9-]+\.)?(?:huya\.com|douyu\.com|douyucdn\.cn|live\.bilibili\.com|bilibili\.com|b23\.tv|live\.douyin\.com|v\.douyin\.com|douyin\.com|iesdouyin\.com|webcast\.amemv\.com|kick\.com)[^\s"'<>，。；！]*`)
+	embeddedRe   = regexp.MustCompile(`(?i)(?:[a-z0-9-]+\.)?(?:huya\.com|douyu\.com|douyucdn\.cn|live\.bilibili\.com|bilibili\.com|b23\.tv|live\.douyin\.com|v\.douyin\.com|douyin\.com|iesdouyin\.com|webcast\.amemv\.com|kick\.com|sooplive\.co\.kr|sooplive\.com|afreecatv\.com)[^\s"'<>，。；！]*`)
 	shareTitleRe = regexp.MustCompile(`【([^【】]{1,28})】`)
 	shareCleanRe = regexp.MustCompile(`(?i)的(?:斗鱼|虎牙|抖音|B站)?直播间?$`)
-	prefixCmdRe  = regexp.MustCompile(`(?i)^(huya|hy|虎牙|douyu|dy|斗鱼|bilibili|bl|b站|bili|douyin|dyin|抖音|twitch|ttv|tw|kick)(?:直播间?|房间号?|房号)?(?:[\s:：/#]+([a-zA-Z0-9_.-]+)|([0-9][a-zA-Z0-9_.-]*))$`)
+	prefixCmdRe  = regexp.MustCompile(`(?i)^(huya|hy|虎牙|douyu|dy|斗鱼|bilibili|bl|b站|bili|douyin|dyin|抖音|twitch|ttv|tw|kick|soop|afreeca|숲)(?:直播间?|房间号?|房号)?(?:[\s:：/#]+([a-zA-Z0-9_.-]+)|([0-9][a-zA-Z0-9_.-]*))$`)
 	bareRoomIDRe = regexp.MustCompile(`^[0-9]{1,20}$`)
 
 	// Match a complete host at the start of a token, never a suffix of a lookalike domain.
@@ -281,6 +281,8 @@ func mapPrefixPlatform(rawPrefix string) Platform {
 		return PlatformTwitch
 	case "kick":
 		return PlatformKick
+	case "soop", "afreeca", "숲":
+		return PlatformSOOP
 	default:
 		return PlatformHuya
 	}
@@ -382,7 +384,7 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 		if roomID == "" {
 			roomID = m[3]
 		}
-		if platform == PlatformTwitch || platform == PlatformKick {
+		if Overseas(platform) {
 			roomID = strings.ToLower(roomID)
 		}
 		return ParsedInput{
@@ -518,6 +520,26 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 				RoomID:        BuildWebRoomID(extractedURL),
 				URL:           extractedURL,
 				SuggestedName: orFallback(suggestedName, "Twitch"),
+			}
+		}
+
+		if isSOOPHost(host) {
+			if len(segments) == 0 || isSOOPSitePath(segments[0]) {
+				return ParsedInput{
+					OK:            true,
+					Platform:      PlatformWeb,
+					RoomID:        BuildWebRoomID(extractedURL),
+					URL:           extractedURL,
+					SuggestedName: orFallback(suggestedName, "SOOP"),
+				}
+			}
+			roomID := strings.ToLower(segments[0])
+			return ParsedInput{
+				OK:            true,
+				Platform:      PlatformSOOP,
+				RoomID:        roomID,
+				URL:           CanonicalURL(PlatformSOOP, roomID),
+				SuggestedName: suggestedName,
 			}
 		}
 
@@ -692,6 +714,21 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 
 var twitchLoginRe = regexp.MustCompile(`^[a-z0-9_]{1,25}$`)
 var kickLoginRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
+
+func isSOOPHost(host string) bool {
+	return host == "sooplive.co.kr" || strings.HasSuffix(host, ".sooplive.co.kr") ||
+		host == "sooplive.com" || strings.HasSuffix(host, ".sooplive.com") ||
+		host == "afreecatv.com" || strings.HasSuffix(host, ".afreecatv.com")
+}
+
+func isSOOPSitePath(path string) bool {
+	switch strings.ToLower(path) {
+	case "", "live", "search", "category", "explore", "login", "signup", "notice":
+		return true
+	default:
+		return false
+	}
+}
 
 // twitchLogin is the channel a twitch.tv link plays live: twitch.tv/<login>
 // (and its /videos, /about… pages), m.twitch.tv/<login>,
@@ -1046,8 +1083,8 @@ func IsDirectLinkOrCommand(raw string) bool {
 	}
 	low := strings.ToLower(trimmed)
 	for _, pfx := range []string{
-		"hy:", "huya:", "dy:", "douyu:", "bili:", "bilibili:", "douyin:", "twitch:", "ttv:", "tw:", "kick:",
-		"虎牙:", "虎牙：", "斗鱼:", "斗鱼：", "b站:", "b站：", "抖音:", "抖音：",
+		"hy:", "huya:", "dy:", "douyu:", "bili:", "bilibili:", "douyin:", "twitch:", "ttv:", "tw:", "kick:", "soop:", "afreeca:",
+		"虎牙:", "虎牙：", "斗鱼:", "斗鱼：", "b站:", "b站：", "抖音:", "抖音：", "숲:", "숲：",
 	} {
 		if strings.HasPrefix(low, pfx) {
 			return true

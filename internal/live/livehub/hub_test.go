@@ -239,6 +239,7 @@ func TestHubSearchAcrossPlatformsInterleavesLiveFirst(t *testing.T) {
 	h.Douyu().WebBaseURL = srv.URL
 	h.Twitch().GQLURL = srv.URL + "/gql"
 	h.Kick().SearchURL = srv.URL
+	h.SOOP().SearchURL = srv.URL
 
 	rooms, err := h.Search(context.Background(), "LOL", "")
 	if err != nil {

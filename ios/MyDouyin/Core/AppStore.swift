@@ -1112,11 +1112,15 @@ final class AppStore {
                 ChannelTab(id: "bilibili", title: "B站", kind: .live),
                 ChannelTab(id: "douyin", title: "抖音", kind: .live),
                 ChannelTab(id: "twitch", title: "Twitch", kind: .live),
+                ChannelTab(id: "kick", title: "Kick", kind: .live),
+                ChannelTab(id: "soop", title: "SOOP", kind: .live),
                 ChannelTab(id: "rec_huya", title: "虎牙热门", kind: .live),
                 ChannelTab(id: "rec_douyu", title: "斗鱼热门", kind: .live),
                 ChannelTab(id: "rec_bili", title: "B站热门", kind: .live),
                 ChannelTab(id: "rec_dy", title: "抖音热门", kind: .live),
                 ChannelTab(id: "rec_twitch", title: "Twitch热门", kind: .live),
+                ChannelTab(id: "rec_kick", title: "Kick热门", kind: .live),
+                ChannelTab(id: "rec_soop", title: "SOOP热门", kind: .live),
             ]
         case .fanqie:
             return [

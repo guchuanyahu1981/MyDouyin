@@ -4,7 +4,7 @@ package app
 var enTextLive = map[string]string{
 	// MyLive (聚合直播)
 	"聚合直播": "MyLive",
-	"聚合直播 · 虎牙 · 斗鱼 · B站 · 抖音 · Twitch · Kick":                          "Live Hub · Huya · Douyu · Bilibili · Douyin · Twitch · Kick",
+	"聚合直播 · 虎牙 · 斗鱼 · B站 · 抖音 · Twitch · Kick · SOOP":                          "Live Hub · Huya · Douyu · Bilibili · Douyin · Twitch · Kick · SOOP",
 	"切换抖音 / 红果短剧 / TikTok / 哔哩哔哩 / YouTube / 人人视频 / MyTV / 番茄小说 / 聚合直播": "Switch Douyin / Hongguo / TikTok / Bilibili / YouTube / Renren / MyTV / Fanqie / MyLive",
 	"独听对应画面（其他画面静音，再按恢复）":                                               "Solo audio on slot 1-4 (mutes others; press again to restore)",
 	"当前选中画面静音 / 恢复声音":                                                   "Mute / unmute focused pane",
@@ -100,7 +100,7 @@ var enTextLive = map[string]string{
 	"刷新订阅的开播状态，并读取已登录账号关注的开播主播 (F5)":                           "Refresh subscriptions' live statuses and load live streamers your accounts follow (F5)",
 	"账号关注":    "Followed",
 	"订阅到本地列表": "Subscribe here",
-	"在上方粘贴虎牙、斗鱼、B站、抖音、Twitch 或 Kick 直播间链接或口令即可开看并订阅": "Paste a Huya, Douyu, Bilibili, Douyin, Twitch, or Kick live link or share text above to watch and subscribe",
+	"在上方粘贴虎牙、斗鱼、B站、抖音、Twitch、Kick 或 SOOP 直播间链接或口令即可开看并订阅": "Paste a Huya, Douyu, Bilibili, Douyin, Twitch, Kick, or SOOP live link or share text above to watch and subscribe",
 	"暂无正在开播的主播":            "No followed streamers are live",
 	"点击上方「仅看开播」可查看全部已关注主播": "Click \"Live Only\" above to show all followed streamers",
 	"没有匹配的订阅直播间":           "No matching subscribed rooms",
@@ -247,10 +247,10 @@ var enTextLive = map[string]string{
 	"请求超时，请重试":                              "Request timed out. Try again",
 	"请检查网络后重试":                              "Check your network and try again",
 	"筛选订阅（回车搜全网）":                           "Filter subscriptions (Enter to search all platforms)",
-	"按回车可直接在虎牙、斗鱼、B站、抖音、Twitch、Kick 搜索该关键词": "Press Enter to search Huya, Douyu, Bilibili, Douyin, Twitch, & Kick for this keyword",
-	"搜索全网直播":                                "Search All Platforms",
-	"正在搜索直播间":                               "Searching live rooms",
-	"正在搜索虎牙、斗鱼、B站、抖音、Twitch、Kick 直播…":       "Searching Huya, Douyu, Bilibili, Douyin, Twitch & Kick…",
+	"按回车可直接在虎牙、斗鱼、B站、抖音、Twitch、Kick、SOOP 搜索该关键词": "Press Enter to search Huya, Douyu, Bilibili, Douyin, Twitch, Kick & SOOP for this keyword",
+	"搜索全网直播":                                     "Search All Platforms",
+	"正在搜索直播间":                                    "Searching live rooms",
+	"正在搜索虎牙、斗鱼、B站、抖音、Twitch、Kick、SOOP 直播…":       "Searching Huya, Douyu, Bilibili, Douyin, Twitch, Kick & SOOP…",
 	"未找到相关直播间":                              "No matching live rooms found",
 	"尝试换个关键词，或切换上方平台筛选":                     "Try another keyword or switch the platform filter above",
 	"点击观看，或直接拖入右侧画面分区":                      "Click to watch, or drag onto the stage to split panes",
@@ -338,6 +338,7 @@ var enTextLive = map[string]string{
 	// MyLive Twitch 与 AI 字幕 (#797)
 	"Twitch 弹幕只能查看，暂不支持发送": "Twitch chat is read-only here; sending isn't supported",
 	"Kick 弹幕只能查看，暂不支持发送":   "Kick chat is read-only here; sending isn't supported",
+	"SOOP 弹幕只能查看，暂不支持发送":   "SOOP chat is read-only here; sending isn't supported",
 	"AI 实时字幕与翻译":           "AI real-time subtitles and translation",
 	// 全屏快速换台 (#1105)
 	"快速换台":    "Quick switch",

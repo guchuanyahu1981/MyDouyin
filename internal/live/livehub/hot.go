@@ -36,7 +36,7 @@ func (p *biliProvider) HotRooms(ctx context.Context, page int) ([]live.SearchRoo
 
 var hotPlatforms = []live.Platform{
 	live.PlatformHuya, live.PlatformDouyu, live.PlatformBili, live.PlatformDouyin,
-	live.PlatformTwitch, live.PlatformKick, live.PlatformYouTube,
+	live.PlatformTwitch, live.PlatformKick, live.PlatformSOOP, live.PlatformYouTube,
 }
 
 const (
@@ -107,7 +107,7 @@ func (h *Hub) Hot(ctx context.Context, platform live.Platform) dy.Pager[live.Sea
 }
 
 func overseasHot(p live.Platform) bool {
-	return p == live.PlatformTwitch || p == live.PlatformKick || p == live.PlatformYouTube
+	return live.Overseas(p) || p == live.PlatformYouTube
 }
 
 func (h *Hub) hotOf(ctx context.Context, p live.Platform, budget time.Duration) dy.Pager[live.SearchRoom] {
@@ -190,3 +190,5 @@ func (h *Hub) noteReach(p live.Platform, err error) {
 func (h *Hub) TwitchReachable() bool { return h.reachable(live.PlatformTwitch) }
 
 func (h *Hub) KickReachable() bool { return h.reachable(live.PlatformKick) }
+
+func (h *Hub) SOOPReachable() bool { return h.reachable(live.PlatformSOOP) }

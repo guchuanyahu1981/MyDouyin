@@ -209,9 +209,14 @@ func TestMyLiveYouTubeInputUsesSharedAccountForPlaybackGuidance(t *testing.T) {
 
 func TestLiveOverseasCoverDomains(t *testing.T) {
 	t.Parallel()
-	for _, host := range []string{"i.ytimg.com", "ytimg.com", "yt3.ggpht.com", "YouTube.com", "files.kick.com"} {
+	for _, host := range []string{"i.ytimg.com", "ytimg.com", "yt3.ggpht.com", "YouTube.com"} {
 		if !liveOverseasImage(host) {
 			t.Errorf("overseas image routed domestically: %s", host)
+		}
+	}
+	for _, host := range []string{"files.kick.com", "liveimg.sooplive.com", "profile.img.sooplive.com"} {
+		if !livepkg.OverseasImageHost(host) {
+			t.Errorf("live overseas image routed domestically: %s", host)
 		}
 	}
 	for _, host := range []string{"ytimg.com.evil.test", "evilggpht.com", "www.huya.com", "i0.hdslb.com", ""} {

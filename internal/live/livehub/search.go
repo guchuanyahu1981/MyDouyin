@@ -41,6 +41,9 @@ func (h *Hub) Search(ctx context.Context, keyword string, platform live.Platform
 		if h.KickReachable() {
 			targets = append(targets, live.PlatformKick)
 		}
+		if h.SOOPReachable() {
+			targets = append(targets, live.PlatformSOOP)
+		}
 		if h.providers[live.PlatformYouTube] != nil {
 			targets = append(targets, live.PlatformYouTube)
 		}
@@ -60,7 +63,7 @@ func (h *Hub) Search(ctx context.Context, keyword string, platform live.Platform
 		go func(idx int, p live.Platform) {
 			defer wg.Done()
 			budget := 15 * time.Second
-			if (p == live.PlatformTwitch || p == live.PlatformKick) && len(targets) > 1 {
+			if live.Overseas(p) && len(targets) > 1 {
 				budget = twitchSearchBudget
 			} else if p == live.PlatformYouTube && len(targets) > 1 {
 				budget = 5 * time.Second
@@ -71,7 +74,7 @@ func (h *Hub) Search(ctx context.Context, keyword string, platform live.Platform
 			results[idx] = rooms
 			errs[idx] = err
 			// A caller's own short budget running out is Twitch being out of reach too.
-			if (p == live.PlatformTwitch || p == live.PlatformKick) && !errors.Is(ctx.Err(), context.Canceled) {
+			if live.Overseas(p) && !errors.Is(ctx.Err(), context.Canceled) {
 				h.noteReach(p, err)
 			}
 		}(i, plat)
@@ -200,9 +203,6 @@ func (h *Hub) searchPlatform(ctx context.Context, p live.Platform, kw string, li
 
 	case live.PlatformTwitch:
 		return h.twitch.SearchRooms(ctx, kw, limit)
-
-	case live.PlatformKick:
-		return h.kick.Search(ctx, kw, limit)
 
 	case live.PlatformBili:
 		if h.bili == nil {

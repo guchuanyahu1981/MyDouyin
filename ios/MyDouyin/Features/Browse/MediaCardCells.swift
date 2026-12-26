@@ -872,6 +872,8 @@ extension MediaCard {
             case "bilibili", "bili": return "B站"
             case "douyin": return "抖音"
             case "twitch": return "Twitch"
+            case "kick": return "Kick"
+            case "soop": return "SOOP"
             default: return platform
             }
         }

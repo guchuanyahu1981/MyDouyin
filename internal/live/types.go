@@ -26,6 +26,7 @@ const (
 	PlatformYouTube Platform = "youtube"
 	PlatformTwitch  Platform = "twitch"
 	PlatformKick    Platform = "kick"
+	PlatformSOOP    Platform = "soop"
 	PlatformWeb     Platform = "web"
 )
 
@@ -36,7 +37,7 @@ var (
 
 func IsLivePlatform(p Platform) bool {
 	switch p {
-	case PlatformHuya, PlatformDouyu, PlatformBili, PlatformDouyin, PlatformYouTube, PlatformTwitch, PlatformKick:
+	case PlatformHuya, PlatformDouyu, PlatformBili, PlatformDouyin, PlatformYouTube, PlatformTwitch, PlatformKick, PlatformSOOP:
 		return true
 	default:
 		return false
@@ -46,14 +47,18 @@ func IsLivePlatform(p Platform) bool {
 // Overseas tells whether p is reached through the overseas proxy that TikTok
 // and YouTube use; the domestic platforms connect directly.
 func Overseas(p Platform) bool {
-	return p == PlatformTwitch || p == PlatformKick
+	return p == PlatformTwitch || p == PlatformKick || p == PlatformSOOP
 }
 
 // OverseasImageHost tells whether host serves an overseas platform's covers
 // and avatars (Twitch's jtvnw.net), which the overseas proxy fetches too.
 func OverseasImageHost(host string) bool {
 	host = strings.ToLower(host)
-	return host == "jtvnw.net" || strings.HasSuffix(host, ".jtvnw.net") || host == "files.kick.com" || strings.HasSuffix(host, ".files.kick.com")
+	return host == "jtvnw.net" || strings.HasSuffix(host, ".jtvnw.net") ||
+		host == "files.kick.com" || strings.HasSuffix(host, ".files.kick.com") ||
+		host == "liveimg.sooplive.com" || strings.HasSuffix(host, ".liveimg.sooplive.com") ||
+		host == "res.sooplive.com" || strings.HasSuffix(host, ".res.sooplive.com") ||
+		host == "profile.img.sooplive.com" || strings.HasSuffix(host, ".profile.img.sooplive.com")
 }
 
 func IsValidPlatform(p Platform) bool {
@@ -110,6 +115,11 @@ func CanonicalURL(platform Platform, roomID string) string {
 			return "https://kick.com"
 		}
 		return "https://kick.com/" + strings.ToLower(cleanID)
+	case PlatformSOOP:
+		if cleanID == "" {
+			return "https://play.sooplive.com"
+		}
+		return "https://play.sooplive.com/" + strings.ToLower(cleanID)
 	case PlatformYouTube:
 		switch {
 		case IsYouTubeChannelID(cleanID):

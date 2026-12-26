@@ -136,7 +136,7 @@ func liveHotError(p livepkg.Platform, err error) string {
 		return "登录抖音账号后可查看抖音热门直播"
 	case errors.Is(err, dy.ErrVerify):
 		return "抖音需要安全验证，请先在抖音模式打开一次直播"
-	case p == livepkg.PlatformTwitch || p == livepkg.PlatformKick || p == livepkg.PlatformYouTube:
+	case livepkg.Overseas(p) || p == livepkg.PlatformYouTube:
 		return "连不上该平台，请检查设置里的海外代理"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "请求超时，请重试"

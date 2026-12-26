@@ -64,12 +64,14 @@ const (
 	liveChDouyin  = "douyin"
 	liveChTwitch  = "twitch"
 	liveChKick    = "kick"
+	liveChSOOP    = "soop"
 	liveChRecBili = "rec_bili"
 	liveChRecDY   = "rec_dy"
 	liveChRecHuya = "rec_huya"
 	liveChRecDyu  = "rec_douyu"
 	liveChRecTw   = "rec_twitch"
 	liveChRecKick = "rec_kick"
+	liveChRecSOOP = "rec_soop"
 	liveGroupPref = "group:"
 
 	liveH264RouteID     = "h264-fallback"
@@ -337,6 +339,8 @@ func livePlatformLabel(p live.Platform) string {
 		return "Twitch"
 	case live.PlatformKick:
 		return "Kick"
+	case live.PlatformSOOP:
+		return "SOOP"
 	default:
 		return string(p)
 	}
@@ -388,12 +392,14 @@ func (m *liveMode) Channels(context.Context) ([]ChannelTab, error) {
 		{ID: liveChDouyin, Title: "抖音", Kind: "live"},
 		{ID: liveChTwitch, Title: "Twitch", Kind: "live"},
 		{ID: liveChKick, Title: "Kick", Kind: "live"},
+		{ID: liveChSOOP, Title: "SOOP", Kind: "live"},
 		{ID: liveChRecHuya, Title: "虎牙热门", Kind: "live"},
 		{ID: liveChRecDyu, Title: "斗鱼热门", Kind: "live"},
 		{ID: liveChRecBili, Title: "B站热门", Kind: "live"},
 		{ID: liveChRecDY, Title: "抖音热门", Kind: "live"},
 		{ID: liveChRecTw, Title: "Twitch热门", Kind: "live"},
 		{ID: liveChRecKick, Title: "Kick热门", Kind: "live"},
+		{ID: liveChRecSOOP, Title: "SOOP热门", Kind: "live"},
 	}
 	if fs := m.hub.Follows(); fs != nil {
 		channels := fs.List()
@@ -430,20 +436,21 @@ func (m *liveMode) Feed(ctx context.Context, q FeedQuery) (FeedPage, error) {
 		return m.feedHot(ctx, live.PlatformHuya, q.Cursor)
 	case liveChRecDyu:
 		return m.feedHot(ctx, live.PlatformDouyu, q.Cursor)
-	case liveChRecTw:
-		page, err := m.feedHot(ctx, live.PlatformTwitch, q.Cursor)
+	case liveChRecTw, liveChRecKick, liveChRecSOOP:
+		p := live.PlatformTwitch
+		switch ch {
+		case liveChRecKick:
+			p = live.PlatformKick
+		case liveChRecSOOP:
+			p = live.PlatformSOOP
+		}
+		page, err := m.feedHot(ctx, p, q.Cursor)
 		var said *Error
 		if err != nil && !errors.As(err, &said) && ctx.Err() == nil {
-			return page, ErrNeedProxy("连不上 Twitch，请检查设置里的海外代理")
+			return page, ErrNeedProxy("连不上 " + livePlatformLabel(p) + "，请检查设置里的海外代理")
 		}
 		return page, err
-	case liveChRecKick:
-		page, err := m.feedHot(ctx, live.PlatformKick, q.Cursor)
-		if err != nil && ctx.Err() == nil {
-			return page, ErrNeedProxy("连不上 Kick，请检查设置里的海外代理")
-		}
-		return page, err
-	case liveChLive, liveChAll, liveChHuya, liveChDouyu, liveChBili, liveChDouyin, liveChTwitch, liveChKick:
+	case liveChLive, liveChAll, liveChHuya, liveChDouyu, liveChBili, liveChDouyin, liveChTwitch, liveChKick, liveChSOOP:
 		return m.feedFollowed(ctx, ch, "")
 	default:
 		if g, ok := strings.CutPrefix(ch, liveGroupPref); ok && g != "" {
@@ -526,6 +533,8 @@ func liveTabMatchesPlatform(tab string, p live.Platform) bool {
 		return p == live.PlatformTwitch
 	case liveChKick:
 		return p == live.PlatformKick
+	case liveChSOOP:
+		return p == live.PlatformSOOP
 	default:
 		return true
 	}
@@ -993,6 +1002,9 @@ func (m *liveMode) Search(ctx context.Context, q, cursor string) (SearchSection,
 		if m.overseasProxy.Load() || m.hub.KickReachable() {
 			hubPlatforms = append(hubPlatforms, live.PlatformKick)
 		}
+		if m.overseasProxy.Load() || m.hub.SOOPReachable() {
+			hubPlatforms = append(hubPlatforms, live.PlatformSOOP)
+		}
 		hubLists = make([][]live.SearchRoom, len(hubPlatforms))
 		hubErrs = make([]error, len(hubPlatforms))
 		for i, plat := range hubPlatforms {
@@ -1001,7 +1013,7 @@ func (m *liveMode) Search(ctx context.Context, q, cursor string) (SearchSection,
 				defer wg.Done()
 				pctx := ctx
 				var cancel context.CancelFunc
-				if p == live.PlatformTwitch || p == live.PlatformKick {
+				if live.Overseas(p) {
 					pctx, cancel = context.WithTimeout(ctx, 3*time.Second)
 					defer cancel()
 				}
