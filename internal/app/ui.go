@@ -3243,6 +3243,10 @@ func (a *app) caption(c *ui.Context, p *page, s *slot, stageH, alpha float32, ac
 	return hovered
 }
 
+// captionText is the size a short video's caption reads at, and the comments
+// beside it with it (#1630).
+const captionText = 14
+
 // captionDesc renders a short-video caption over the bottom of the stage:
 // clamped to 2 lines by default with an 展开 button when truncated, unfolding
 // into a bounded scrollable box with a 收起 button (#424).
@@ -3253,14 +3257,14 @@ func (a *app) captionDesc(c *ui.Context, p *page, s *slot, descText string, plai
 	captionInk := ui.RGBA(255, 255, 255, 0.88)
 	draw := func(key string, lines int) ui.Element {
 		if plain {
-			el := ui.Text(c.Key(key), tl(descText)).FontSize(14).TextColor(captionInk).
+			el := ui.Text(c.Key(key), tl(descText)).FontSize(captionText).TextColor(captionInk).
 				TextShadow(0, 1, 2, ui.RGBA(0, 0, 0, 0.4)).Selectable()
 			if lines > 0 {
 				el.MaxLines(lines)
 			}
 			return el
 		}
-		return a.descTextAt(c, key, p, s, descText, 14, lines, captionInk, white, hovered)
+		return a.descTextAt(c, key, p, s, descText, captionText, lines, captionInk, white, hovered)
 	}
 	a.descScrollHit = false
 	paraKey := "caption-desc:" + s.v.ID
@@ -6106,7 +6110,7 @@ func (a *app) commentList(c *ui.Context, sh *sheet) {
 				ui.Row(c).Background(sh.commentRowColor(i, cm.ID)).Padding(14, cmPadX, padBottom, cmPadX).Gap(cmGap).AlignItems(ui.Start).Children(func() {
 					a.commentAvatar(c, cm, cmAvatar)
 					ui.Column(c).Gap(6).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-						a.commentText(c, sh, cm, cmText, false, cm.ID)
+						a.commentText(c, sh, cm, captionText, false, cm.ID)
 					})
 				})
 			case rowReply:
@@ -6116,7 +6120,7 @@ func (a *app) commentList(c *ui.Context, sh *sheet) {
 				ui.Row(c).Background(sh.commentRowColor(i, rep.ID)).Padding(8, cmPadX, 0, cmReplyIndent).Gap(10).AlignItems(ui.Start).Children(func() {
 					a.commentAvatar(c, rep, cmReplyAvatar)
 					ui.Column(c).Gap(4).Grow(1).Shrink(1).MinWidth(0).Children(func() {
-						a.commentText(c, sh, rep, cmReplyText, true, cm.ID)
+						a.commentText(c, sh, rep, captionText, true, cm.ID)
 					})
 				})
 			case rowReplyActions:
@@ -6158,7 +6162,8 @@ func (a *app) commentList(c *ui.Context, sh *sheet) {
 }
 
 // The one scale every comment list draws in, 抖音's, 红果's and B 站's: a
-// comment, the replies under it, and the small print about them.
+// comment, the replies under it, and the small print about them. 抖音's own
+// comments and replies read at captionText instead.
 const (
 	cmAvatar      = 36
 	cmReplyAvatar = 24
