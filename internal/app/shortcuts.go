@@ -1057,6 +1057,11 @@ func (a *app) focusSearch(c *ui.Context, mode appMode) {
 	switch mode {
 	case modeDouyin, modeTikTok:
 		box = &a.searchBox
+		if _, _, ok := a.stageSearchField(c); ok {
+			a.stageHUD.wake = true // the field comes with the controls
+			box.SelectAll(c)
+			return
+		}
 	case modeHongguo:
 		box = &a.hg.searchBox
 	case modeBili:

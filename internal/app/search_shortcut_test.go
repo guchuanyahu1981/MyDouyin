@@ -61,13 +61,14 @@ func TestFocusSearchShortcut(t *testing.T) {
 			}
 			*query = "旧关键词 abc"
 			tt.Frame()
+			full := a.isShortVideo() // whose full screen has a search field of its own (#1636)
 			for _, text := range []string{"new", "替换"} {
 				tt.Key(ui.Cmd, ui.KeyF)
 				tt.Frame()
 				tt.Type(text)
 				tt.Frame()
-				if *query != text || a.fullScreen() || a.theater {
-					t.Fatalf("query = %q, want %q, fullscreen=%v theater=%v", *query, text, a.fullScreen(), a.theater)
+				if *query != text || a.fullScreen() != full || a.theater != full {
+					t.Fatalf("query = %q, want %q, fullscreen=%v theater=%v, want %v", *query, text, a.fullScreen(), a.theater, full)
 				}
 			}
 		})

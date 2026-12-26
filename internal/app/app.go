@@ -449,6 +449,7 @@ type app struct {
 	liveHideGifts             bool // 屏蔽礼物: live chats leave out gift messages (#1137)
 
 	searchBox      ui.Handle
+	searchFieldEl  ui.Element // the field around searchBox this frame, which searchList drops from
 	portableSwitch portableSwitch
 	toast          string     // a message to show once
 	indicator      indicator  // the speed or volume a key set, in the stage's middle (#26)

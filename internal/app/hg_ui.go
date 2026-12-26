@@ -166,7 +166,7 @@ func (a *app) hgTopBar(c *ui.Context, h *hgApp) {
 				}
 			}
 			ui.Box(c).Width(1).Height(16).Background(pal.hairline)
-			if searchButton(c, "hg-go", fieldW).Clicked() {
+			if searchButton(c, "hg-go", fieldW, pal.text, pal.hover).Clicked() {
 				a.hgSearch(a.query)
 			}
 		})

@@ -1273,13 +1273,32 @@ func (a *app) searchField(c *ui.Context) (left, width float32) {
 	if r <= 0 {
 		r = w - 330
 	}
-	l, r = l+topGap, r-topGap
-	mid := (w + a.pageLeft()) / 2
+	return fitSearchField(l+topGap, r-topGap, (w+a.pageLeft())/2)
+}
+
+// fitSearchField centers the field on mid where l to r has the room, else
+// has it as wide as the room allows, against r.
+func fitSearchField(l, r, mid float32) (left, width float32) {
 	if width = min(searchMaxW, 2*min(mid-l, r-mid)); width >= 220 {
 		return mid - width/2, width
 	}
 	width = max(0, min(searchMaxW, r-l))
 	return r - width, width
+}
+
+// stageSearchField is where the search field sits in the stage in 网页全屏
+// and 全屏 (#1636), clear of the back button and the window's own buttons;
+// false on a stage too small to give up the room, or with nothing over the
+// picture: 清屏, or no video yet.
+func (a *app) stageSearchField(c *ui.Context) (left, width float32, ok bool) {
+	b := a.pictureBounds
+	if !a.theater || a.clear || a.shownVideo() == nil || b.H < 240 {
+		return 0, 0, false
+	}
+	winW, _ := c.Size()
+	padL, padR := a.windowButtonsInset(c, 16)
+	left, width = fitSearchField(padL+34+topGap, min(b.W-16, winW-padR-b.X), b.W/2)
+	return left, width, width >= searchMinW
 }
 
 // searchDropdownPosition returns the search dropdown's window coordinates. The
@@ -1341,18 +1360,53 @@ func (a *app) topLeft(c *ui.Context, key string, children func()) {
 	g.Children(children)
 }
 
-// searchButton is the field's 搜索, an icon alone in a narrow field.
-func searchButton(c *ui.Context, key string, fieldW float32) ui.Element {
+// searchButton is the field's 搜索 in ink, an icon alone in a narrow field.
+func searchButton(c *ui.Context, key string, fieldW float32, ink, hover ui.Color) ui.Element {
 	b := ui.ButtonBase(c.Key(key)).Height(34).PaddingX(14).Gap(6).AlignItems(ui.Center).FocusRing(false).Label(tl("搜索按钮")).Radius(0, 10, 10, 0)
 	if b.Hovered() {
-		b.Background(pal.hover)
+		b.Background(hover)
 	}
 	return b.Children(func() {
-		ui.Icon(c, iconSearch).Size(15, 15).TextColor(pal.text)
+		ui.Icon(c, iconSearch).Size(15, 15).TextColor(ink)
 		if fieldW >= searchIconW {
-			ui.Text(c, tl("搜索")).FontSize(13.5).FontWeight(boldWeight(600)).TextColor(pal.text)
+			ui.Text(c, tl("搜索")).FontSize(13.5).FontWeight(boldWeight(600)).TextColor(ink)
 		}
 	})
+}
+
+// searchLook colors 抖音's search field.
+type searchLook struct{ fill, border, focus, text, muted, line, hover ui.Color }
+
+// searchBar is 抖音's search field over p, height tall, for the caller to
+// place, and the input in it.
+func (a *app) searchBar(c *ui.Context, p *page, width, height float32, look searchLook) (field, in ui.Element) {
+	field = ui.Row(c.Key("search-field")).Absolute().Width(width).Height(height).Radius(12).PaddingStart(14).
+		AlignItems(ui.Center).Background(look.fill).Border(1, onOff(c.Focused(a.searchBox), look.focus, look.border))
+	a.searchFieldEl = field
+	field.Children(func() {
+		hint := "搜索你感兴趣的内容"
+		if !a.isTikTok() && p.isLiveOnly() {
+			hint = "搜索直播间"
+		}
+		in = ui.TextInputBase(c.Key("search"), &a.query).Bind(&a.searchBox).Grow(1).MinWidth(0).
+			Placeholder(tl(hint)).FontSize(13.5).TextColor(look.text).PlaceholderColor(look.muted).Label(tl("搜索"))
+		a.keyBadge(c, in, actFocusSearch)
+		if searchEntered(c, in, a.query) {
+			a.search(a.query)
+		} else if in.Changed() {
+			a.suggest()
+		}
+		if a.query != "" && iconButton(c.Key("search-clear"), iconClose, 12, look.muted, "清空搜索").Tooltip(tl("清空搜索")).Clicked() {
+			a.query, a.sugFor, a.sugs = "", "", nil
+			a.cancelSuggestions()
+			in.Focus()
+		}
+		ui.Box(c).Width(1).Height(16).Background(look.line)
+		if searchButton(c, "go", width, look.text, look.hover).Clicked() {
+			a.search(a.query)
+		}
+	})
+	return field, in
 }
 
 // searchList drops from the focused search field: the hot search list's
@@ -1381,7 +1435,7 @@ func (a *app) searchList(c *ui.Context) {
 	if len(words) == 0 && len(guesses) == 0 && !hasRecent {
 		return
 	}
-	left, width, top := a.searchDropdownPosition(c, ui.Element{})
+	left, width, top := a.searchDropdownPosition(c, a.searchFieldEl)
 	ui.Column(c.Key("hot")).Absolute().Top(top).Left(left).Width(width).Padding(8, 6).Radius(12).
 		Background(pal.popover).Border(1, pal.popoverBd).Shadow(0, 10, 30, -6, pal.cardShadow).Children(func() {
 		if q == "" {
@@ -1836,36 +1890,11 @@ func (a *app) topBar(c *ui.Context, p *page) {
 			}
 		})
 		left, fieldW := a.searchField(c)
-		field := ui.Row(c).Absolute().Top(10).Left(left).Width(fieldW).Height(36).Radius(12).PaddingStart(14).
-			AlignItems(ui.Center).Background(pal.searchTint).Shadow(0, 6, 18, -8, pal.searchShadow)
-		if c.Focused(a.searchBox) {
-			field.Border(1, pal.focusBorder)
-		} else {
-			field.Border(1, pal.searchBorder)
-		}
-		field.Children(func() {
-			hint := "搜索你感兴趣的内容"
-			if !a.isTikTok() && p.isLiveOnly() {
-				hint = "搜索直播间"
-			}
-			in := ui.TextInputBase(c.Key("search"), &a.query).Bind(&a.searchBox).Grow(1).MinWidth(0).
-				Placeholder(tl(hint)).FontSize(13.5).Label(tl("搜索"))
-			a.keyBadge(c, in, actFocusSearch)
-			if searchEntered(c, in, a.query) {
-				a.search(a.query)
-			} else if in.Changed() {
-				a.suggest()
-			}
-			if a.query != "" && iconButton(c.Key("search-clear"), iconClose, 12, pal.muted, "清空搜索").Tooltip(tl("清空搜索")).Clicked() {
-				a.query, a.sugFor, a.sugs = "", "", nil
-				a.cancelSuggestions()
-				in.Focus()
-			}
-			ui.Box(c).Width(1).Height(16).Background(pal.hairline)
-			if searchButton(c, "go", fieldW).Clicked() {
-				a.search(a.query)
-			}
+		field, _ := a.searchBar(c, p, fieldW, 36, searchLook{
+			fill: pal.searchTint, border: pal.searchBorder, focus: pal.focusBorder,
+			text: pal.text, muted: pal.muted, line: pal.hairline, hover: pal.hover,
 		})
+		field.Top(10).Left(left).Shadow(0, 6, 18, -8, pal.searchShadow)
 	})
 }
 
@@ -2661,7 +2690,7 @@ func (a *app) stage(c *ui.Context, p *page) {
 		pinned := (!a.clear && (a.keepOverlay || s.descOpen)) || a.paused || a.dragging || a.listen || a.pipOn ||
 			a.qualityOpen || a.speedOpen || a.volumeOpen || a.dmSettingsOpen || a.subtitleOpen || a.chaptersOpen || a.scaleOpen || a.barMoreOpen || a.moreOpen || a.shareOpen ||
 			a.collectFolders != nil && a.collectFolders.open || a.lv.catOpen ||
-			c.Focused(a.dmBox) || overBar || overOverlay
+			c.Focused(a.dmBox) || a.theater && c.Focused(a.searchBox) || overBar || overOverlay
 		wantControls, hideIn := a.stageHUD.want(now, px, py, over, pinned, a.clear)
 		a.clearStage = true
 		if hideIn > 0 {
@@ -2809,7 +2838,7 @@ func (a *app) stage(c *ui.Context, p *page) {
 		}
 		overlayHovered := albumNavHovered
 		if !a.clear { // 清屏: the video alone, the bar left to bring the rest back
-			if a.theater && a.stageTopOverlay(c, alpha, wantControls) {
+			if a.theater && a.stageTopOverlay(c, p, alpha, wantControls) {
 				overlayHovered = true
 			}
 			if s.v.Live != nil && a.liveChat != nil {
@@ -2865,11 +2894,11 @@ func (a *app) stage(c *ui.Context, p *page) {
 	})
 }
 
-// stageTopOverlay draws the top-left back button (theaterBack) over the
-// short-video stage in 网页全屏 (#549), as biliStageTopOverlay does. It fades
-// with the stage HUD, clears the OS window buttons, and keeps the HUD pinned
-// while hovered.
-func (a *app) stageTopOverlay(c *ui.Context, alpha float32, active bool) bool {
+// stageTopOverlay draws the top-left back button (theaterBack) and the search
+// field (#1636) over the short-video stage in 网页全屏 (#549), as
+// biliStageTopOverlay does. It fades with the stage HUD, clears the OS window
+// buttons, and keeps the HUD pinned while hovered.
+func (a *app) stageTopOverlay(c *ui.Context, p *page, alpha float32, active bool) bool {
 	if alpha <= 0.01 && !active {
 		return false
 	}
@@ -2888,6 +2917,19 @@ func (a *app) stageTopOverlay(c *ui.Context, alpha float32, active bool) bool {
 		}
 		if back.Clicked() {
 			a.theaterBack()
+		}
+		left, width, ok := a.stageSearchField(c)
+		if !ok {
+			return
+		}
+		field, in := a.searchBar(c, p, width, 34, searchLook{
+			fill: ui.RGBA(0, 0, 0, 0.42), border: white.Alpha(0.18), focus: white.Alpha(0.5),
+			text: white, muted: white.Alpha(0.6), line: white.Alpha(0.2), hover: white.Alpha(0.12),
+		})
+		field.Top(14).Left(left)
+		hovered = hovered || field.Hovered()
+		if in.Shortcut(0, ui.KeyEscape) { // out of the field first, the video as it is
+			dropFocus(c)
 		}
 	})
 	return hovered

@@ -14,11 +14,16 @@ func searchEntered(c *ui.Context, in ui.Element, q string) bool {
 		return false
 	}
 	if strings.TrimSpace(q) != "" {
-		// The focus goes with a box gone in the next build.
-		ui.Box(c.Key("search-entered")).Absolute().Size(0, 0).Focus(ui.FocusOptions{PreventScroll: true})
-		c.Invalidate()
+		dropFocus(c)
 	}
 	return true
+}
+
+// dropFocus takes the focus from what has it: it goes with a box gone in the
+// next build.
+func dropFocus(c *ui.Context) {
+	ui.Box(c.Key("drop-focus")).Absolute().Size(0, 0).Focus(ui.FocusOptions{PreventScroll: true})
+	c.Invalidate()
 }
 
 func isShortSearchPage(p *page) bool {

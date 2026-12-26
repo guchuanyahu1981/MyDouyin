@@ -384,7 +384,7 @@ func (a *app) sidePicker(c *ui.Context, playing bool, w float32) {
 					p.query = ""
 				}
 				ui.Box(c).Width(1).Height(16).Background(pal.hairline)
-				if searchButton(c, "split-picker-go", 0).Clicked() {
+				if searchButton(c, "split-picker-go", 0, pal.text, pal.hover).Clicked() {
 					a.splitPickerSearch()
 				}
 			})
