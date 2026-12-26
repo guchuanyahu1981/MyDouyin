@@ -32,6 +32,8 @@ func (h *hostLog) RoundTrip(req *http.Request) (*http.Response, error) {
 	case "gql.twitch.tv":
 		return answer(`{"data":{"user":{"login":"shroud","displayName":"shroud","stream":{"title":"t","viewersCount":1}},` +
 			`"streamPlaybackAccessToken":{"value":"tok","signature":"sig"}}}`)
+	case "kick.com":
+		return answer(`{"slug":"tester","user":{"username":"tester"},"livestream":{"is_live":false}}`)
 	case "usher.ttvnw.net":
 		return answer("#EXTM3U\n" +
 			`#EXT-X-MEDIA:TYPE=VIDEO,GROUP-ID="chunked",NAME="1080p60 (source)"` + "\n" +
@@ -72,12 +74,16 @@ func TestTwitchUsesOverseasClientDomesticUsesDirect(t *testing.T) {
 	cancel()
 	_, _ = h.CheckStatus(ctx, live.PlatformHuya, "660000")
 	_, _ = h.CheckStatus(ctx, live.PlatformDouyu, "9999")
+	if _, err := h.CheckStatus(ctx, live.PlatformKick, "tester"); err != nil {
+		t.Fatalf("Kick CheckStatus: %v", err)
+	}
 
 	// The set of hosts: Usher's connection is opened while GraphQL answers
 	// (#1025), so it is asked twice and not in a fixed order.
-	want := []string{"gql.twitch.tv", "irc-ws.chat.twitch.tv", "usher.ttvnw.net"}
+	want := []string{"gql.twitch.tv", "irc-ws.chat.twitch.tv", "usher.ttvnw.net", "kick.com"}
 	got := overseas.seen()
 	slices.Sort(got)
+	slices.Sort(want)
 	if got = slices.Compact(got); !slices.Equal(got, want) {
 		t.Errorf("overseas client asked %q, want %q", got, want)
 	}

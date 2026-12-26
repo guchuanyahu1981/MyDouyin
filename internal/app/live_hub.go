@@ -97,6 +97,7 @@ var livePlatforms = []livepkg.Platform{
 	livepkg.PlatformBili,
 	livepkg.PlatformDouyin,
 	livepkg.PlatformTwitch,
+	livepkg.PlatformKick,
 }
 
 // Twitch plays and shows its chat without an account. YouTube shares its
@@ -123,6 +124,8 @@ func livePlatformLabel(p livepkg.Platform) string {
 		return "YouTube"
 	case livepkg.PlatformTwitch:
 		return "Twitch"
+	case livepkg.PlatformKick:
+		return "Kick"
 	default:
 		return "网页"
 	}
@@ -146,6 +149,8 @@ func livePlatformLogo(p livepkg.Platform) *ui.Bitmap {
 		return platDouyinLogo
 	case livepkg.PlatformTwitch:
 		return platTwitchLogo
+	case livepkg.PlatformKick:
+		return platKickLogo
 	case livepkg.PlatformYouTube:
 		return youtubeLogo
 	default:
@@ -215,6 +220,8 @@ func livePlatformColor(p livepkg.Platform) ui.Color {
 		return youtubeAccent
 	case livepkg.PlatformTwitch:
 		return ui.Hex("#9146ff")
+	case livepkg.PlatformKick:
+		return ui.Hex("#53FC18")
 	default:
 		return liveAccent
 	}

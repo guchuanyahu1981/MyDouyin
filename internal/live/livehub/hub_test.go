@@ -238,6 +238,7 @@ func TestHubSearchAcrossPlatformsInterleavesLiveFirst(t *testing.T) {
 	h.Huya().SetSearchAPIURL(srv.URL + "/huya-search")
 	h.Douyu().WebBaseURL = srv.URL
 	h.Twitch().GQLURL = srv.URL + "/gql"
+	h.Kick().SearchURL = srv.URL
 
 	rooms, err := h.Search(context.Background(), "LOL", "")
 	if err != nil {

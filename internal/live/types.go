@@ -25,6 +25,7 @@ const (
 	PlatformDouyin  Platform = "douyin"
 	PlatformYouTube Platform = "youtube"
 	PlatformTwitch  Platform = "twitch"
+	PlatformKick    Platform = "kick"
 	PlatformWeb     Platform = "web"
 )
 
@@ -35,7 +36,7 @@ var (
 
 func IsLivePlatform(p Platform) bool {
 	switch p {
-	case PlatformHuya, PlatformDouyu, PlatformBili, PlatformDouyin, PlatformYouTube, PlatformTwitch:
+	case PlatformHuya, PlatformDouyu, PlatformBili, PlatformDouyin, PlatformYouTube, PlatformTwitch, PlatformKick:
 		return true
 	default:
 		return false
@@ -45,14 +46,14 @@ func IsLivePlatform(p Platform) bool {
 // Overseas tells whether p is reached through the overseas proxy that TikTok
 // and YouTube use; the domestic platforms connect directly.
 func Overseas(p Platform) bool {
-	return p == PlatformTwitch
+	return p == PlatformTwitch || p == PlatformKick
 }
 
 // OverseasImageHost tells whether host serves an overseas platform's covers
 // and avatars (Twitch's jtvnw.net), which the overseas proxy fetches too.
 func OverseasImageHost(host string) bool {
 	host = strings.ToLower(host)
-	return host == "jtvnw.net" || strings.HasSuffix(host, ".jtvnw.net")
+	return host == "jtvnw.net" || strings.HasSuffix(host, ".jtvnw.net") || host == "files.kick.com" || strings.HasSuffix(host, ".files.kick.com")
 }
 
 func IsValidPlatform(p Platform) bool {
@@ -104,6 +105,11 @@ func CanonicalURL(platform Platform, roomID string) string {
 			return "https://www.twitch.tv"
 		}
 		return "https://www.twitch.tv/" + strings.ToLower(cleanID)
+	case PlatformKick:
+		if cleanID == "" {
+			return "https://kick.com"
+		}
+		return "https://kick.com/" + strings.ToLower(cleanID)
 	case PlatformYouTube:
 		switch {
 		case IsYouTubeChannelID(cleanID):

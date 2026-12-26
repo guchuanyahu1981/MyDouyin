@@ -10,7 +10,7 @@ import (
 
 func liveOverseasImage(host string) bool {
 	host = strings.ToLower(host)
-	for _, suffix := range []string{"ytimg.com", "ggpht.com", "googleusercontent.com", "youtube.com"} {
+	for _, suffix := range []string{"ytimg.com", "ggpht.com", "googleusercontent.com", "youtube.com", "files.kick.com"} {
 		if host == suffix || strings.HasSuffix(host, "."+suffix) {
 			return true
 		}

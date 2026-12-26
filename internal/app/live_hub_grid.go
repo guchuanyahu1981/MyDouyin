@@ -2240,6 +2240,8 @@ func (a *app) liveChatReadOnly(l *liveApp, cell *liveCell) (string, func()) {
 	switch {
 	case cell.platform == livepkg.PlatformTwitch:
 		return "Twitch 弹幕只能查看，暂不支持发送", nil
+	case cell.platform == livepkg.PlatformKick:
+		return "Kick 弹幕只能查看，暂不支持发送", nil
 	case !a.livePlatformLoggedIn(l, cell.platform):
 		return "登录" + name + "账号后可直接发送弹幕", signIn
 	default: // signed in, without what its chat needs

@@ -63,11 +63,13 @@ const (
 	liveChBili    = "bilibili"
 	liveChDouyin  = "douyin"
 	liveChTwitch  = "twitch"
+	liveChKick    = "kick"
 	liveChRecBili = "rec_bili"
 	liveChRecDY   = "rec_dy"
 	liveChRecHuya = "rec_huya"
 	liveChRecDyu  = "rec_douyu"
 	liveChRecTw   = "rec_twitch"
+	liveChRecKick = "rec_kick"
 	liveGroupPref = "group:"
 
 	liveH264RouteID     = "h264-fallback"
@@ -333,6 +335,8 @@ func livePlatformLabel(p live.Platform) string {
 		return "抖音"
 	case live.PlatformTwitch:
 		return "Twitch"
+	case live.PlatformKick:
+		return "Kick"
 	default:
 		return string(p)
 	}
@@ -383,11 +387,13 @@ func (m *liveMode) Channels(context.Context) ([]ChannelTab, error) {
 		{ID: liveChBili, Title: "B站", Kind: "live"},
 		{ID: liveChDouyin, Title: "抖音", Kind: "live"},
 		{ID: liveChTwitch, Title: "Twitch", Kind: "live"},
+		{ID: liveChKick, Title: "Kick", Kind: "live"},
 		{ID: liveChRecHuya, Title: "虎牙热门", Kind: "live"},
 		{ID: liveChRecDyu, Title: "斗鱼热门", Kind: "live"},
 		{ID: liveChRecBili, Title: "B站热门", Kind: "live"},
 		{ID: liveChRecDY, Title: "抖音热门", Kind: "live"},
 		{ID: liveChRecTw, Title: "Twitch热门", Kind: "live"},
+		{ID: liveChRecKick, Title: "Kick热门", Kind: "live"},
 	}
 	if fs := m.hub.Follows(); fs != nil {
 		channels := fs.List()
@@ -431,7 +437,13 @@ func (m *liveMode) Feed(ctx context.Context, q FeedQuery) (FeedPage, error) {
 			return page, ErrNeedProxy("连不上 Twitch，请检查设置里的海外代理")
 		}
 		return page, err
-	case liveChLive, liveChAll, liveChHuya, liveChDouyu, liveChBili, liveChDouyin, liveChTwitch:
+	case liveChRecKick:
+		page, err := m.feedHot(ctx, live.PlatformKick, q.Cursor)
+		if err != nil && ctx.Err() == nil {
+			return page, ErrNeedProxy("连不上 Kick，请检查设置里的海外代理")
+		}
+		return page, err
+	case liveChLive, liveChAll, liveChHuya, liveChDouyu, liveChBili, liveChDouyin, liveChTwitch, liveChKick:
 		return m.feedFollowed(ctx, ch, "")
 	default:
 		if g, ok := strings.CutPrefix(ch, liveGroupPref); ok && g != "" {
@@ -512,6 +524,8 @@ func liveTabMatchesPlatform(tab string, p live.Platform) bool {
 		return p == live.PlatformDouyin
 	case liveChTwitch:
 		return p == live.PlatformTwitch
+	case liveChKick:
+		return p == live.PlatformKick
 	default:
 		return true
 	}
@@ -976,6 +990,9 @@ func (m *liveMode) Search(ctx context.Context, q, cursor string) (SearchSection,
 		if m.overseasProxy.Load() || m.hub.TwitchReachable() {
 			hubPlatforms = append(hubPlatforms, live.PlatformTwitch)
 		}
+		if m.overseasProxy.Load() || m.hub.KickReachable() {
+			hubPlatforms = append(hubPlatforms, live.PlatformKick)
+		}
 		hubLists = make([][]live.SearchRoom, len(hubPlatforms))
 		hubErrs = make([]error, len(hubPlatforms))
 		for i, plat := range hubPlatforms {
@@ -984,7 +1001,7 @@ func (m *liveMode) Search(ctx context.Context, q, cursor string) (SearchSection,
 				defer wg.Done()
 				pctx := ctx
 				var cancel context.CancelFunc
-				if p == live.PlatformTwitch {
+				if p == live.PlatformTwitch || p == live.PlatformKick {
 					pctx, cancel = context.WithTimeout(ctx, 3*time.Second)
 					defer cancel()
 				}

@@ -46,10 +46,10 @@ var (
 	bareDomainRe = regexp.MustCompile(`(?i)^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|cn|net|org|tv|io|me|cc|co|app|dev|xyz|top|vip|gov|edu|hk|tw|jp|uk|de|fr|be|ai|gg|fm|ly|im|live|video|news|wiki|info|biz|pro|site|online|club|fun)(?::\d{2,5})?(?:[/?#][^\s"'<>]*)?$`)
 	localhostRe  = regexp.MustCompile(`(?i)^(?:localhost|127\.0\.0\.1)(?::\d{2,5})?(?:[/?#][^\s"'<>]*)?$`)
 	httpURLRe    = regexp.MustCompile(`(?i)https?://[^\s"'<>，。；！]+`)
-	embeddedRe   = regexp.MustCompile(`(?i)(?:[a-z0-9-]+\.)?(?:huya\.com|douyu\.com|douyucdn\.cn|live\.bilibili\.com|bilibili\.com|b23\.tv|live\.douyin\.com|v\.douyin\.com|douyin\.com|iesdouyin\.com|webcast\.amemv\.com)[^\s"'<>，。；！]*`)
+	embeddedRe   = regexp.MustCompile(`(?i)(?:[a-z0-9-]+\.)?(?:huya\.com|douyu\.com|douyucdn\.cn|live\.bilibili\.com|bilibili\.com|b23\.tv|live\.douyin\.com|v\.douyin\.com|douyin\.com|iesdouyin\.com|webcast\.amemv\.com|kick\.com)[^\s"'<>，。；！]*`)
 	shareTitleRe = regexp.MustCompile(`【([^【】]{1,28})】`)
 	shareCleanRe = regexp.MustCompile(`(?i)的(?:斗鱼|虎牙|抖音|B站)?直播间?$`)
-	prefixCmdRe  = regexp.MustCompile(`(?i)^(huya|hy|虎牙|douyu|dy|斗鱼|bilibili|bl|b站|bili|douyin|dyin|抖音|twitch|ttv|tw)(?:直播间?|房间号?|房号)?(?:[\s:：/#]+([a-zA-Z0-9_.-]+)|([0-9][a-zA-Z0-9_.-]*))$`)
+	prefixCmdRe  = regexp.MustCompile(`(?i)^(huya|hy|虎牙|douyu|dy|斗鱼|bilibili|bl|b站|bili|douyin|dyin|抖音|twitch|ttv|tw|kick)(?:直播间?|房间号?|房号)?(?:[\s:：/#]+([a-zA-Z0-9_.-]+)|([0-9][a-zA-Z0-9_.-]*))$`)
 	bareRoomIDRe = regexp.MustCompile(`^[0-9]{1,20}$`)
 
 	// Match a complete host at the start of a token, never a suffix of a lookalike domain.
@@ -279,6 +279,8 @@ func mapPrefixPlatform(rawPrefix string) Platform {
 		return PlatformDouyin
 	case "twitch", "ttv", "tw":
 		return PlatformTwitch
+	case "kick":
+		return PlatformKick
 	default:
 		return PlatformHuya
 	}
@@ -380,7 +382,7 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 		if roomID == "" {
 			roomID = m[3]
 		}
-		if platform == PlatformTwitch {
+		if platform == PlatformTwitch || platform == PlatformKick {
 			roomID = strings.ToLower(roomID)
 		}
 		return ParsedInput{
@@ -478,6 +480,25 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 				RoomID:        roomID,
 				URL:           CanonicalURL(PlatformDouyu, roomID),
 				SuggestedName: suggestedName,
+			}
+		}
+
+		if host == "kick.com" || host == "www.kick.com" || host == "player.kick.com" {
+			if slug := kickLogin(host, segments); slug != "" {
+				return ParsedInput{
+					OK:            true,
+					Platform:      PlatformKick,
+					RoomID:        slug,
+					URL:           CanonicalURL(PlatformKick, slug),
+					SuggestedName: suggestedName,
+				}
+			}
+			return ParsedInput{
+				OK:            true,
+				Platform:      PlatformWeb,
+				RoomID:        BuildWebRoomID(extractedURL),
+				URL:           extractedURL,
+				SuggestedName: orFallback(suggestedName, "Kick"),
 			}
 		}
 
@@ -670,6 +691,7 @@ func ParseInput(raw string, fallback Platform) ParsedInput {
 }
 
 var twitchLoginRe = regexp.MustCompile(`^[a-z0-9_]{1,25}$`)
+var kickLoginRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,99}$`)
 
 // twitchLogin is the channel a twitch.tv link plays live: twitch.tv/<login>
 // (and its /videos, /about… pages), m.twitch.tv/<login>,
@@ -692,6 +714,28 @@ func twitchLogin(host string, segments []string, q url.Values) string {
 		return ""
 	}
 	return login
+}
+
+func kickLogin(host string, segments []string) string {
+	if host == "player.kick.com" && len(segments) == 0 {
+		return ""
+	}
+	if len(segments) == 0 || isKickSitePath(strings.ToLower(segments[0])) {
+		return ""
+	}
+	slug := strings.ToLower(strings.TrimSpace(segments[0]))
+	if !kickLoginRe.MatchString(slug) {
+		return ""
+	}
+	return slug
+}
+
+func isKickSitePath(seg string) bool {
+	switch seg {
+	case "", "categories", "search", "following", "auth", "about", "terms", "privacy", "api":
+		return true
+	}
+	return false
 }
 
 func isTwitchSitePath(seg string) bool {
@@ -1002,7 +1046,7 @@ func IsDirectLinkOrCommand(raw string) bool {
 	}
 	low := strings.ToLower(trimmed)
 	for _, pfx := range []string{
-		"hy:", "huya:", "dy:", "douyu:", "bili:", "bilibili:", "douyin:", "twitch:", "ttv:", "tw:",
+		"hy:", "huya:", "dy:", "douyu:", "bili:", "bilibili:", "douyin:", "twitch:", "ttv:", "tw:", "kick:",
 		"虎牙:", "虎牙：", "斗鱼:", "斗鱼：", "b站:", "b站：", "抖音:", "抖音：",
 	} {
 		if strings.HasPrefix(low, pfx) {
