@@ -1367,11 +1367,8 @@ func (h *hongguoMode) seasonAdaptationCard(ad hg.Adaptation) MediaCard {
 func (h *hongguoMode) versionAdaptationCard(ad hg.Adaptation) MediaCard {
 	s := ad.Series
 	c := h.card(s)
-	if ad.Kind == hg.AdaptationSameNovel {
-		c.Badge = "同原著不同版"
-	} else {
-		c.Badge = "同名不同版"
-	}
+	c.Badge = "同IP"
+	c.Extra["adaptationKind"] = "same_ip"
 	if len(s.Actors) > 0 {
 		actors := strings.Join(s.Actors[:min(3, len(s.Actors))], " / ")
 		c.Author = actors

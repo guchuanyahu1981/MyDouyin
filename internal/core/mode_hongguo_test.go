@@ -309,10 +309,10 @@ func TestHongguoDetailAggregatesSeasonsSameNovelVersionsAndRecommends(t *testing
 	if d.Related[1].Badge != "待上线" || d.Related[1].Extra["reservationOnly"] != true {
 		t.Fatalf("upcoming season card = %+v", d.Related[1])
 	}
-	if d.Related[2].Badge != "同原著不同版" || d.Related[2].Author != "王凯沐 / 马秋元" || d.Related[2].Score != "4520.0万热度" {
+	if d.Related[2].Badge != "同IP" || d.Related[2].Extra["adaptationKind"] != "same_ip" || d.Related[2].Author != "王凯沐 / 马秋元" || d.Related[2].Score != "4520.0万热度" {
 		t.Fatalf("version 2001 card = %+v", d.Related[2])
 	}
-	if d.Related[3].Badge != "同原著不同版" || d.Related[3].Author != "何聪睿 / 刘念" {
+	if d.Related[3].Badge != "同IP" || d.Related[3].Extra["adaptationKind"] != "same_ip" || d.Related[3].Author != "何聪睿 / 刘念" {
 		t.Fatalf("version 2002 card = %+v", d.Related[3])
 	}
 	if d.Related[4].Title != "同类推荐短剧" {

@@ -182,6 +182,9 @@ internal fun seasonNumberOf(text: String): Int? {
 internal fun MediaCard.isSeasonAdaptation(): Boolean =
     extra.text("adaptationKind") == "season" || (badge.contains("季") && subtitle.contains("同系列"))
 
+internal fun relatedShelfBadge(card: MediaCard): String =
+    card.badge.ifEmpty { card.score.takeIf { it.isNotEmpty() }?.let { "${it}分" }.orEmpty() }
+
 internal fun parseDetailSeasons(card: MediaCard, related: List<MediaCard>, currentEpisodes: Int = 0): List<DetailSeason> {
     val raw = card.extra["seasons"] as? JsonArray
     if (raw != null && raw.size >= 2) {
@@ -802,7 +805,7 @@ internal fun PhoneDetailScreen(
                 }
                 if (shelf.isNotEmpty()) item("related") {
                     RelatedShelf(
-                        title = if (source == Mode.HONGGUO || seasons.size > 1) "相关作品" else "相关推荐",
+                        title = if (source == Mode.HONGGUO || seasons.size > 1) "同 IP 系列" else "相关推荐",
                         items = shelf,
                         unit = unit,
                         arcOf = { seasonArcHeadline(it, baseCard.title, yearArea.ifEmpty { studio }) },
@@ -1339,7 +1342,7 @@ private fun RelatedShelf(
                     )
                     is ShelfItem.Related -> RelatedPosterTile(
                         url = coverUrl(item.card), seed = "${item.card.source.id}/${item.card.id}", title = item.card.title,
-                        subtitle = item.card.author.ifEmpty { item.card.subtitle }, badge = item.card.score.takeIf { it.isNotEmpty() }?.let { "${it}分" },
+                        subtitle = item.card.author.ifEmpty { item.card.subtitle }, badge = relatedShelfBadge(item.card).ifEmpty { null },
                         badgeFill = Color(0x99000000), badgeInk = Color(0xFFFFD26A), book = item.card.source == Mode.FANQIE,
                         onClick = { onRelated(item.card) }, onLongClick = { onRelatedLong(item.card, i) },
                     )
