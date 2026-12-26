@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"douyin/internal/netproxy"
 	"douyin/internal/plugin"
 )
 
@@ -78,6 +79,9 @@ func findMarketItem(items []plugin.MarketItem, id string) (plugin.MarketItem, bo
 
 // listPluginMarket serves GET /api/v1/plugins/market.
 func (c *Core) listPluginMarket(r *http.Request) (any, error) {
+	if q := r.URL.Query(); q.Get("refresh") == "1" || q.Get("force") == "1" {
+		netproxy.InvalidateReleaseIndex()
+	}
 	return map[string]any{"plugins": marketPlugins(c.fetchMarket(r.Context()), c.plugins.Manifests())}, nil
 }
 

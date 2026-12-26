@@ -61,6 +61,8 @@ func init() {
 	enText["校验中…"] = "Verifying…"
 	enText["卸载"] = "Uninstall"
 	enText["刷新市场源部分失败：%s"] = "Some market sources failed to refresh: %s"
+	enText["刷新市场失败：代理连接失败，请检查设置 -> 网络 -> 海外网络代理"] = "Market refresh failed: proxy connection failed. Check Settings -> Network -> Overseas Proxy."
+	enText["刷新市场源失败（仅显示本地列表）：%s"] = "Market refresh failed (showing local catalog): %s"
 	enText["插件市场已刷新（共 %d 款插件）"] = "Plugin Market refreshed (%d plugins)"
 	enText["基于 moejs 运行时的流媒体平台扩展插件"] = "Streaming platform extension plugin powered by moejs"
 	enText["拉取插件失败：%s"] = "Failed to pull plugin: %s"

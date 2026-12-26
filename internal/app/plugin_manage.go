@@ -13,6 +13,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"douyin/internal/hub"
+	"douyin/internal/netproxy"
 	"douyin/internal/plugin"
 )
 
@@ -94,10 +95,13 @@ func (a *app) refreshPluginMarket(showToast bool) {
 		return
 	}
 	a.pluginMarketLoading = true
+	if showToast {
+		netproxy.InvalidateReleaseIndex()
+	}
 	sources := slices.Clone(a.pluginMarketURLs)
 	proxyURL := strings.TrimSpace(a.proxyURL)
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cancel()
 		hc := plugin.NewMarketHTTPClient(proxyURL)
 		items, err := plugin.FetchMarket(ctx, hc, sources)
@@ -112,13 +116,24 @@ func (a *app) refreshPluginMarket(showToast bool) {
 			}
 			if showToast {
 				if err != nil {
-					a.toast = "刷新市场源部分失败：" + err.Error()
+					a.toast = formatMarketRefreshError(err)
 				} else {
 					a.toast = fmt.Sprintf("插件市场已刷新（共 %d 款插件）", len(a.pluginMarketItems))
 				}
 			}
 		})
 	}()
+}
+
+func formatMarketRefreshError(err error) string {
+	if err == nil {
+		return ""
+	}
+	msg := err.Error()
+	if strings.Contains(strings.ToLower(msg), "proxyconnect") {
+		return "刷新市场失败：代理连接失败，请检查设置 -> 网络 -> 海外网络代理"
+	}
+	return "刷新市场源失败（仅显示本地列表）：" + netproxy.FormatReleaseError(err)
 }
 
 func marketItemLabel(it plugin.MarketItem) string {
