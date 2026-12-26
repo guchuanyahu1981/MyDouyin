@@ -54,11 +54,9 @@ func (a *app) exitShortSearch() bool {
 		}
 	}
 	a.pages = a.pages[:first]
-	a.sheet = nil
 	a.query, a.sugFor, a.sugs = "", "", nil
 	a.cancelSuggestions()
-	a.paused = a.cur().paused
-	a.exitTheaterIfNotPlaying()
+	a.uncover()
 	a.fill()
 	a.redraw()
 	return true

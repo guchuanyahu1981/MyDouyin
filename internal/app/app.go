@@ -259,6 +259,7 @@ type page struct {
 	msg          string
 	order        worksSort
 	paused       bool         // playback state while another page is open
+	covered      coveredPage  // and its layout then (cover)
 	authorID     string       // an author's works, where is_top is meaningful
 	replays      bool         // this creator's 直播回放 grid
 	dramas       *dyDramaList // creator or saved 短剧 poster list (#1236)
@@ -4815,7 +4816,7 @@ func (a *app) open(p *page) {
 	if old.dmShares && p.dmShares {
 		a.pages[len(a.pages)-1] = p
 	} else {
-		old.paused = a.paused
+		a.cover(p)
 		if old.plays() && old.idx < len(old.list) {
 			a.hold(old.list[old.idx])
 		}
@@ -5253,10 +5254,42 @@ func (a *app) back() {
 	}
 	a.pages[len(a.pages)-1] = nil
 	a.pages = a.pages[:len(a.pages)-1]
-	a.sheet = nil
-	a.paused = a.cur().paused
-	a.exitTheaterIfNotPlaying()
+	a.uncover()
 	a.fill()
+}
+
+// coveredPage is how a page was laid out when one of covers opened over it.
+type coveredPage struct {
+	stage modeMemory // 网页全屏 or 全屏
+	sheet *sheet     // the panel beside its video
+}
+
+// cover keeps how the page on top is laid out, as next opens over it, for
+// uncover to bring back (#1633). A next that plays goes on in that layout,
+// and what the user makes of it there stays.
+func (a *app) cover(next *page) {
+	old := a.cur()
+	old.paused, old.covered = a.paused, coveredPage{}
+	if !next.plays() {
+		// Three columns showing open the comments again themselves.
+		old.covered = coveredPage{a.playerStage(), onOff(a.threeColOn && a.threeColOpened, nil, a.sheet)}
+	}
+}
+
+// uncover shows the page on top, the one over it gone, as cover left it.
+// Its video may have been filtered out of the list since.
+func (a *app) uncover() {
+	p := a.cur()
+	was := p.covered
+	p.covered = coveredPage{}
+	a.paused, a.sheet = p.paused, nil
+	if s := a.shownVideo(); s != nil && was.sheet != nil && was.sheet.v.ID == s.v.ID && a.notes == nil && a.dms == nil {
+		s.comments, a.sheet = was.sheet, was.sheet
+	}
+	if was.stage.stage != modeStageNormal && a.canRestoreModeStage() {
+		a.applyModeStage(was.stage)
+	}
+	a.exitTheaterIfNotPlaying()
 }
 
 func (a *app) prepare(s *slot) {
