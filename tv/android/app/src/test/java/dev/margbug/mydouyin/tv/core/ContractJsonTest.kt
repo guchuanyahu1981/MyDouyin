@@ -336,6 +336,7 @@ class ContractJsonTest {
         assertTrue(activateRes.ok && activateRes.appliedSnapshot && !activateRes.online)
         assertEquals("MyDouyin NAS", activateRes.peerName)
         assertEquals(CompanionSyncResult(3, 42), fixture("companionSyncResult", CompanionSyncResult.serializer()))
+        assertEquals(HongguoUpdatesResult(4, 2), fixture("hongguoUpdatesResult", HongguoUpdatesResult.serializer()))
         assertEquals(listOf("mine（脚本有错）"), fixture("companionSyncSkipped", CompanionSyncResult.serializer()).skippedPlugins)
         assertEquals(InstalledPlugin("mine", "我的插件", "1.0.0"), fixture("pluginInstallResult", PluginInstallResult.serializer()).plugin)
     }

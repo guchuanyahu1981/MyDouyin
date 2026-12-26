@@ -722,6 +722,9 @@ func (h *hongguoMode) foldedTrackCard(
 		}
 		if badge := h.updateBadge(ids...); badge != "" {
 			card.Extra["update"] = badge
+			if next := h.updateSeriesID(ids...); next != "" {
+				card.Extra["updateSeriesId"] = next
+			}
 		}
 		card.Extra["seasonCount"] = len(g.Members)
 		card.Extra["trackedPrimarySeasonLabel"] = active.SeasonLabel

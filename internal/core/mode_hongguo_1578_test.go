@@ -63,6 +63,15 @@ func TestHongguoCheckUpdates(t *testing.T) {
 			if len(got) != 2 || got["s1"] != s1 || got["s2"] != s2 {
 				t.Fatalf("track%s badges = %v, want s1 %v, s2 %v", fold, got, s1, s2)
 			}
+			if s2 == "有新季" {
+				var page FeedPage
+				call(t, c, "GET", "/api/v1/modes/hongguo/feed?channel=track"+fold, nil, &page)
+				for _, item := range page.Items {
+					if item.ID == "s2" && item.Extra["updateSeriesId"] != "s3" {
+						t.Fatalf("track%s new-season target = %v, want s3", fold, item.Extra["updateSeriesId"])
+					}
+				}
+			}
 		}
 	}
 

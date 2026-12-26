@@ -52,6 +52,7 @@ import dev.margbug.mydouyin.tv.core.Detail
 import dev.margbug.mydouyin.tv.core.Episode
 import dev.margbug.mydouyin.tv.core.InteractAction
 import dev.margbug.mydouyin.tv.core.Mode
+import dev.margbug.mydouyin.tv.core.hongguoUpdateBadge
 import dev.margbug.mydouyin.tv.image.downloadCover
 import dev.margbug.mydouyin.tv.remote.KeyInput
 import dev.margbug.mydouyin.tv.remote.KeyPhase
@@ -213,6 +214,7 @@ private fun WideDetailScreen(
                             card.score.takeIf { it.isNotEmpty() }?.let { "评分 $it" },
                             det?.year?.takeIf { it.isNotEmpty() },
                             det?.area?.takeIf { it.isNotEmpty() },
+                            card.hongguoUpdateBadge.takeIf { it.isNotEmpty() },
                             card.badge.takeIf { it.isNotEmpty() },
                         ) + det?.tags.orEmpty().take(4)
                         if (meta.isNotEmpty()) Text(meta.joinToString("  ·  "), style = MaterialTheme.typography.bodyMedium, color = TvColors.textDim)

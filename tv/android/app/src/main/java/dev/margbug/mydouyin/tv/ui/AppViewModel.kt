@@ -107,6 +107,8 @@ import dev.margbug.mydouyin.tv.core.authorToken
 import dev.margbug.mydouyin.tv.core.creatorAuthorId
 import dev.margbug.mydouyin.tv.core.episodeIndex
 import dev.margbug.mydouyin.tv.core.hongguoReservationOnline
+import dev.margbug.mydouyin.tv.core.hongguoUpdateBadge
+import dev.margbug.mydouyin.tv.core.hongguoUpdateSeriesId
 import dev.margbug.mydouyin.tv.core.hongguoSubscribeItemId
 import dev.margbug.mydouyin.tv.core.isDouyinShortVideo
 import dev.margbug.mydouyin.tv.core.isDynamicPostCard
@@ -848,6 +850,13 @@ internal fun nextPrefetchRequest(
     }
     val next = queue?.cards?.getOrNull(queue.index + 1) ?: return null
     return queuedRequest(next)
+}
+
+internal fun hongguoUpdateStartIndex(card: MediaCard, detail: Detail): Int {
+    if (card.hongguoUpdateBadge == "有新季") return 0
+    val route = detail.routes.firstOrNull { it.id == detail.resumeRouteId }
+        ?: detail.routes.firstOrNull { it.episodes.isNotEmpty() }
+    return route?.episodes?.firstOrNull { it.index >= card.episode }?.index ?: -1
 }
 
 internal fun nextPlaybackAfterEnd(
@@ -1890,6 +1899,9 @@ class AppViewModel internal constructor(
     internal var cloudSyncClockMs: () -> Long = { SystemClock.elapsedRealtime() }
     private var lastHongguoCloudSyncMs: Long = Long.MIN_VALUE
     private var hongguoCloudSyncJob: Job? = null
+    private var hongguoUpdatePlayJob: Job? = null
+    private var lastHongguoUpdateCheckMs = Long.MIN_VALUE
+    private var forceHongguoAutoplay = false
 
     init {
         viewModelScope.launch { ApkInstall.events.collect(::onInstallEvent) }
@@ -2151,6 +2163,8 @@ class AppViewModel internal constructor(
                 val closing = playback.session
                 closing?.let(::syncDetailWatched)
                 playback.close()
+                forceHongguoAutoplay = false
+                hongguoUpdatePlayJob?.cancel()
                 // 继续观看 shows what was just watched once its last report has landed (#979).
                 if (closing?.source?.id == "radio") viewModelScope.launch {
                     playback.lastReport?.join()
@@ -2514,6 +2528,17 @@ class AppViewModel internal constructor(
         if (st?.load is Load.Ready) refreshFeed(mode, ch) else loadFeed(mode, ch, st?.filter ?: initialFilter(mode, ch))
     }
 
+    private suspend fun feedPage(c: CoreClient, m: Mode, channel: String, filter: Map<String, String>): Result<FeedPage> {
+        if (m == Mode.HONGGUO && channel == "track" && filter["track"] != "reservations") {
+            val now = SystemClock.elapsedRealtime()
+            if (lastHongguoUpdateCheckMs == Long.MIN_VALUE || now - lastHongguoUpdateCheckMs >= HONGGUO_UPDATE_CHECK_DEBOUNCE_MS) {
+                lastHongguoUpdateCheckMs = now
+                runCatching { c.checkHongguoUpdates() }
+            }
+        }
+        return runCatching { c.feed(m, channel, "", filter) }
+    }
+
     /** Re-fetches the first page while the current one stays up, so a refresh never blanks the list. */
     private fun refreshFeed(m: Mode, channel: String) {
         val c = client ?: return
@@ -2524,7 +2549,7 @@ class AppViewModel internal constructor(
         // Dropping loadingMore makes an append still in flight stand down instead of landing on the new page.
         feeds[key] = st.copy(refreshing = true, loadingMore = false)
         viewModelScope.launch {
-            val r = runCatching { c.feed(m, channel, "", st.filter) }
+            val r = feedPage(c, m, channel, st.filter)
             val now = feeds[key]?.takeIf { it.refreshing } ?: return@launch
             feeds[key] = r.fold(
                 {
@@ -2634,7 +2659,7 @@ class AppViewModel internal constructor(
         if (feeds[key] == pending) return
         feeds[key] = pending
         viewModelScope.launch {
-            val r = runCatching { c.feed(m, channel, "", filter) }
+            val r = feedPage(c, m, channel, filter)
             if (feeds[key] === pending) {
                 feeds[key] = r.fold({ pending.ready(key, it) }, { pending.copy(load = Load.Failed(errorOf(it))) })
                 r.getOrNull()?.let {
@@ -2878,6 +2903,12 @@ class AppViewModel internal constructor(
             showToast("这部短剧还未上线")
             return
         }
+        hongguoUpdatePlayJob?.cancel()
+        forceHongguoAutoplay = false
+        if (card.source == Mode.HONGGUO && card.hongguoUpdateBadge.isNotEmpty()) {
+            playHongguoUpdate(card)
+            return
+        }
         restoreFocusKey = lastFocusKey
         when (if (liveJoinsShortFeed(card, list)) OpenAction.SHORT_FEED else openActionFor(card)) {
             OpenAction.FOLDER -> openFolder(card)
@@ -2905,6 +2936,49 @@ class AppViewModel internal constructor(
     }
 
     private fun requestFor(card: MediaCard) = PlayRequest(card.source, card.id, episodeIndex = card.episodeIndex, extra = card.extra)
+
+    private fun playHongguoUpdate(card: MediaCard) {
+        val c = client ?: return
+        forceHongguoAutoplay = true
+        hongguoUpdatePlayJob?.cancel()
+        hongguoUpdatePlayJob = viewModelScope.launch {
+            val current = runCatching { c.detail(card, refresh = true) }.getOrNull()
+            if (current == null) {
+                playbackQueue = PlaybackQueue(listOf(card), 0, feedKey(Mode.HONGGUO, "track"))
+                playOrigin = card
+                intent(UiIntent.PlayShort)
+                play(requestFor(card), live = false)
+                return@launch
+            }
+            val nextCard = if (card.hongguoUpdateBadge == "有新季") {
+                current.related.firstOrNull { it.id == card.hongguoUpdateSeriesId }
+                    ?: current.related.firstOrNull { it.extra["adaptationKind"]?.jsonPrimitive?.contentOrNull == "season" && it.id != card.id }
+            } else {
+                null
+            }
+            val nextDetail = nextCard?.let { runCatching { c.detail(it, refresh = true) }.getOrNull() }
+            val target = if (nextCard != null && nextDetail != null) nextCard else card
+            val detail = nextDetail ?: current
+            val route = detail.routes.firstOrNull { it.id == detail.resumeRouteId }
+                ?: detail.routes.firstOrNull { it.episodes.isNotEmpty() }
+            val startIndex = if (target == card) hongguoUpdateStartIndex(card, detail) else 0
+            val episode = startIndex.takeIf { it >= 0 }?.let { index -> route?.episodes?.firstOrNull { it.index >= index } }
+            if (route == null || episode == null) {
+                playbackQueue = PlaybackQueue(listOf(target), 0, feedKey(Mode.HONGGUO, "track"))
+                playOrigin = target
+                intent(UiIntent.PlayShort)
+                play(requestFor(target), live = false)
+                return@launch
+            }
+            playbackQueue = PlaybackQueue(listOf(target), 0, feedKey(Mode.HONGGUO, "track"))
+            playOrigin = target
+            intent(UiIntent.PlayShort)
+            play(
+                PlayRequest(target.source, target.id, routeId = route.id, episodeIndex = episode.index, episodeId = episode.id, extra = target.extra),
+                live = false,
+            )
+        }
+    }
 
     // ---------------------------------------------------------------- touch navigation
 
@@ -4412,10 +4486,11 @@ class AppViewModel internal constructor(
             }
             return
         }
-        if (touchRouting && inShortFeed && s.source == Mode.HONGGUO && !settings.autoplayNext) return
-        val action = nextPlaybackAfterEnd(s, isShortFeed = inShortFeed, autoplayNext = settings.autoplayNext)
+        if (touchRouting && inShortFeed && s.source == Mode.HONGGUO && !settings.autoplayNext && !forceHongguoAutoplay) return
+        val autoplayNext = settings.autoplayNext || forceHongguoAutoplay
+        val action = nextPlaybackAfterEnd(s, isShortFeed = inShortFeed, autoplayNext = autoplayNext)
         // The embedded feed plays a drama's episodes on, then goes on to its next card as a swipe would.
-        if (inShortFeed && inEmbeddedFeed && settings.autoplayNext && action !is EndOfPlaybackAction.Episode) {
+        if (inShortFeed && inEmbeddedFeed && (settings.autoplayNext || forceHongguoAutoplay) && action !is EndOfPlaybackAction.Episode) {
             stepQueue(+1)
             return
         }
@@ -4688,8 +4763,8 @@ class AppViewModel internal constructor(
      */
     private fun queueAutoplayEpisode() {
         val s = playback.session ?: return
-        if (s.source != Mode.HONGGUO || !inShortFeed || inEmbeddedFeed || (touchRouting && !settings.autoplayNext)) return
-        val next = nextPlaybackAfterEnd(s, isShortFeed = true, autoplayNext = settings.autoplayNext) as? EndOfPlaybackAction.Episode ?: return
+        if (s.source != Mode.HONGGUO || !inShortFeed || inEmbeddedFeed || (touchRouting && !settings.autoplayNext && !forceHongguoAutoplay)) return
+        val next = nextPlaybackAfterEnd(s, isShortFeed = true, autoplayNext = settings.autoplayNext || forceHongguoAutoplay) as? EndOfPlaybackAction.Episode ?: return
         val req = nextPrefetchRequest()?.takeIf { it.episodeIndex == next.index } ?: return
         prefetched[prefetchKey(req)]?.let(playback::queueNext)
     }
@@ -8019,6 +8094,7 @@ class AppViewModel internal constructor(
     override fun onCleared() {
         comicPromptPollJob?.cancel()
         hongguoCloudSyncJob?.cancel()
+        hongguoUpdatePlayJob?.cancel()
         dailyJob?.cancel()
         sleepTimer.clear()
         readerAudio.release()
@@ -8031,6 +8107,7 @@ class AppViewModel internal constructor(
 
     companion object {
         internal const val HONGGUO_CLOUD_SYNC_DEBOUNCE_MS = 45_000L
+        internal const val HONGGUO_UPDATE_CHECK_DEBOUNCE_MS = 45_000L
         internal const val COMIC_PROMPT_POLL_MS = 600L
     }
 }

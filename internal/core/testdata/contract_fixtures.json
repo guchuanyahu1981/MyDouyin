@@ -918,6 +918,10 @@
       "douyin"
     ]
   },
+  "hongguoUpdatesResult": {
+    "checked": 4,
+    "updated": 2
+  },
   "importSourcesRequest": {
     "text": "{\"urls\":[{\"name\":\"主源\",\"url\":\"https://example.com/a.json\"}]}",
     "name": "sources.json"

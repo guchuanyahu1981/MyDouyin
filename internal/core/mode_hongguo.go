@@ -1009,6 +1009,9 @@ func (h *hongguoMode) entryCard(e hg.WatchEntry) MediaCard {
 	}
 	if badge := h.updateBadge(e.SeriesID); badge != "" {
 		c.Extra["update"] = badge
+		if next := h.updateSeriesID(e.SeriesID); next != "" {
+			c.Extra["updateSeriesId"] = next
+		}
 	}
 	return c
 }

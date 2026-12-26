@@ -571,6 +571,8 @@ class CoreClient(
     }
 
     suspend fun syncHongguo() { post<Map<String, String>, Unit>(v1("hongguo", "sync"), emptyMap()) }
+    suspend fun checkHongguoUpdates(): HongguoUpdatesResult =
+        post<Map<String, String>, HongguoUpdatesResult>(v1("hongguo", "check-updates"), emptyMap())
 
     // --- accounts ---
 

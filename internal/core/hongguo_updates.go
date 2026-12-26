@@ -86,6 +86,18 @@ func (h *hongguoMode) updateBadge(ids ...string) string {
 	return badge
 }
 
+func (h *hongguoMode) updateSeriesID(ids ...string) string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, id := range ids {
+		u := h.updates[id]
+		if u.NewSeason != "" && u.hasNewSeason() {
+			return u.NewSeason
+		}
+	}
+	return ""
+}
+
 // seenUpdate records that the user opened series id, now of the given
 // episodes: its updates are seen, and its drama's new season for every season
 // followed, as they share a card.

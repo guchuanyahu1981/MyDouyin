@@ -404,6 +404,12 @@ data class PostBlock(
 data class PostBody(val title: String = "", val blocks: List<PostBlock>, val images: List<String> = emptyList())
 
 @Serializable
+data class HongguoUpdatesResult(
+    val checked: Int = 0,
+    val updated: Int = 0,
+)
+
+@Serializable
 data class Detail(
     @Serializable(with = OptionalCardSerializer::class)
     val card: MediaCard? = null,
@@ -970,6 +976,14 @@ val MediaCard.relatedSearches: List<String>
 /** Proxied avatar URL carried by a user card or a video card's extra metadata. */
 val MediaCard.authorAvatarUrl: String
     get() = if (isUserCard) cover else extra["authorAvatar"]?.jsonPrimitive?.contentOrNull.orEmpty()
+
+/** The update marker attached to a Hongguo followed-drama card after 检查更新. */
+val MediaCard.hongguoUpdateBadge: String
+    get() = if (source == Mode.HONGGUO) extra["update"]?.jsonPrimitive?.contentOrNull.orEmpty() else ""
+
+/** The new season's series id attached by core when a followed Hongguo drama has a new season. */
+val MediaCard.hongguoUpdateSeriesId: String
+    get() = if (source == Mode.HONGGUO) extra["updateSeriesId"]?.jsonPrimitive?.contentOrNull.orEmpty() else ""
 
 /** True when this card came from Hongguo's 我的预约 tab (已上线 or 待上线). */
 val MediaCard.isHongguoReservation: Boolean
