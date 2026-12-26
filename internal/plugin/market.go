@@ -217,6 +217,18 @@ func SeedMarketItems() []MarketItem {
 			}
 		}
 	}
+	var acfunPNG []byte
+	var acfunCaps []string
+	acfunVer := "0.1.0"
+	if sub, err := fs.Sub(builtinFS, "builtin/acfun"); err == nil {
+		if m, merr := readManifestFromFS(sub, true, ""); merr == nil {
+			acfunPNG = m.PNGBytes
+			acfunCaps = slices.Clone(m.Capabilities)
+			if strings.TrimSpace(m.Version) != "" {
+				acfunVer = strings.TrimSpace(m.Version)
+			}
+		}
+	}
 	return []MarketItem{
 		{
 			ID:            "dongpian",
@@ -451,6 +463,24 @@ func SeedMarketItems() []MarketItem {
 			DownloadURL:   "https://raw.githubusercontent.com/margbug01/mydouyin-plugins/main/dist/reddit-" + rdVer + ".mdp",
 			Official:      true,
 			IconPNG:       rdPNG,
+		},
+		{
+			ID:            "acfun",
+			Name:          "MyAcFun",
+			Label:         "AcFun",
+			LabelEn:       "AcFun",
+			Version:       acfunVer,
+			Author:        "MyDouyin Official",
+			Description:   "AcFun 视频、分区、排行榜与直播，支持多清晰度 HLS/FLV 播放、弹幕、评论、搜索和 ac/直播链接直达",
+			DescriptionEn: "AcFun videos, categories, rankings and live rooms with multi-quality HLS/FLV playback, danmaku, comments, search and direct video/live links",
+			Group:         GroupVideoCommunity,
+			AccentColor:   "#FD4C5D",
+			Capabilities:  acfunCaps,
+			Tags:          []string{"官方精选", "AcFun", "A站", "视频", "直播", "弹幕", "评论"},
+			TagsEn:        []string{"Official", "AcFun", "A-Site", "Video", "Live", "Danmaku", "Comments"},
+			DownloadURL:   "https://raw.githubusercontent.com/margbug01/mydouyin-plugins/main/dist/acfun-" + acfunVer + ".mdp",
+			Official:      true,
+			IconPNG:       acfunPNG,
 		},
 	}
 }
