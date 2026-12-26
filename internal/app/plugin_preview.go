@@ -66,11 +66,30 @@ func (a *app) stopHoverPreview() {
 	}
 }
 
+// hoverAway reports whether the window is left: a pointer still over a cover
+// hovers it even then (#1627). WindowActive, once read, has a frame built as
+// the window is left and as the user comes back.
+func (a *app) hoverAway(c *ui.Context) bool {
+	return !c.WindowActive() || a.awayMainMin || a.awayMainOff || a.inTray || a.quitting
+}
+
+// leaveHoverPreviews stops what plays under the pointer as the main window is
+// left, which may build no more frames to stop it.
+func (a *app) leaveHoverPreviews() {
+	a.stopHoverPreview()
+	if a.bili != nil {
+		a.bili.stopPreview()
+	}
+	if a.gridPreview == gridPreviewHover {
+		a.setGridPreview(gridPreviewHover)
+	}
+}
+
 // Only a settled cover can request a stream. Bounds also change when the
 // scrollbar is dragged or the list coasts under a stationary pointer.
 func (a *app) hoverCover(c *ui.Context, cover ui.Element, owner *pluginApp, id string, drama bool, delay time.Duration) *pluginHoverPreview {
 	pv := a.hoverPreview
-	if !cover.Hovered() || id == "" || a.hoverBlocked || a.oneEngine() || a.awayMainMin || a.awayMainOff || a.inTray || a.quitting || drama && a.dramaPreviewOff {
+	if !cover.Hovered() || id == "" || a.hoverBlocked || a.oneEngine() || a.hoverAway(c) || drama && a.dramaPreviewOff {
 		if pv != nil && pv.cover == cover.ID() {
 			a.stopHoverPreview()
 		}

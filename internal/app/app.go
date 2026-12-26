@@ -6292,7 +6292,7 @@ func (a *app) followWhileMinimized(w *mygo.Window) {
 		if isMain {
 			a.awayMainMin = on
 			if on {
-				a.stopHoverPreview()
+				a.leaveHoverPreviews()
 			}
 		} else {
 			a.awaySideMin = on
@@ -6303,7 +6303,7 @@ func (a *app) followWhileMinimized(w *mygo.Window) {
 		if isMain {
 			a.awayMainOff = on
 			if on {
-				a.stopHoverPreview()
+				a.leaveHoverPreviews()
 			}
 		} else {
 			a.awaySideOff = on

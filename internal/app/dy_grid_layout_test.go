@@ -287,6 +287,30 @@ func TestGridPreviewHover(t *testing.T) {
 	if a.pickPrev.idx != -1 {
 		t.Fatalf("the pointer gone: card %d previews", a.pickPrev.idx)
 	}
+
+	// #1627: so it is while the window is left, the pointer still over a card.
+	r, _ := tt.Find("精选视频2")
+	rest := func() {
+		tt.Advance(pickHoverDelay + 50*time.Millisecond)
+		tt.Frame()
+	}
+	tt.Move(r.X+r.W/2, r.Y+r.H/2)
+	tt.Frame()
+	rest()
+	tt.SetWindowActive(false)
+	rest()
+	if a.pickPrev.idx != -1 {
+		t.Fatalf("the window left: card %d previews", a.pickPrev.idx)
+	}
+	tt.SetWindowActive(true)
+	rest()
+	if a.pickPrev.idx != 2 {
+		t.Fatalf("back in the window: card %d previews, want 2", a.pickPrev.idx)
+	}
+	a.pauseForTray()
+	if a.pickPrev.idx != -1 {
+		t.Fatalf("in the tray: card %d previews", a.pickPrev.idx)
+	}
 }
 
 // #913, #917: 精选视频自动预览 and 右键视频弹出快捷预览 are in 抖音's settings,

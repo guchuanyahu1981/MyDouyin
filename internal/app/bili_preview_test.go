@@ -227,3 +227,34 @@ func TestBiliPreviewCleanup(t *testing.T) {
 		})
 	}
 }
+
+// #1627: a pointer left over a cover hovers it still as the window is left.
+func TestBiliPreviewStopsAway1627(t *testing.T) {
+	t.Parallel()
+	svc := &stubBiliService{recommendFn: func(context.Context, int) ([]bili.Video, error) {
+		return makeBiliTestVideos("hm", 1), nil
+	}}
+	a, tt, opened := newBiliTestApp(t, svc)
+	a.switchMode(modeBili)
+	waitUntil(t, a, tt, "home", func() bool { return tt.HasText("测试视频 1") })
+	hoverBiliCover(t, tt, "测试视频 1", pickHoverDelay)
+	waitUntil(t, a, tt, "preview", func() bool { return tt.HasText("暂停预览") })
+
+	tt.SetWindowActive(false)
+	if !opened.at(0).closed || tt.HasText("暂停预览") {
+		t.Fatal("the preview plays on in a window left")
+	}
+	tt.Advance(20 * time.Second)
+	tt.Frame()
+	if opened.len() != 1 {
+		t.Fatal("a preview started in a window left")
+	}
+
+	tt.SetWindowActive(true)
+	tt.Advance(pickHoverDelay)
+	waitUntil(t, a, tt, "preview again", func() bool { return tt.HasText("暂停预览") })
+	a.pauseForTray()
+	if !opened.at(1).closed {
+		t.Fatal("the preview plays on in the tray")
+	}
+}

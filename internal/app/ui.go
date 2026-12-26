@@ -2289,7 +2289,7 @@ func (a *app) previews(p *page, i int) bool {
 // comes back once it may have rested there long enough.
 func (a *app) hoverPick(c *ui.Context, p *page, i int) {
 	pv := &a.pickPrev
-	if p != a.picks || a.gridPreview == gridPreviewOff {
+	if p != a.picks || a.gridPreview == gridPreviewOff || a.hoverAway(c) {
 		return
 	}
 	pv.seen = i
