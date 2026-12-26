@@ -1053,6 +1053,14 @@ func fetch(client *http.Client, req *http.Request) (*http.Response, error) {
 					return errors.New("stopped after 10 redirects")
 				}
 				prev := via[len(via)-1]
+				if carryCookieAcrossRedirect(prev.URL, next.URL) {
+					if cookies := prev.Header.Values("Cookie"); len(cookies) > 0 {
+						next.Header.Del("Cookie")
+						for _, cookie := range cookies {
+							next.Header.Add("Cookie", cookie)
+						}
+					}
+				}
 				if next.URL != nil && prev.URL != nil && !strings.EqualFold(next.URL.Host, prev.URL.Host) {
 					host := strings.ToLower(next.URL.Host)
 					hopMu.Lock()
@@ -3796,15 +3804,26 @@ func isSensitiveHeader(name string) bool {
 		strings.EqualFold(name, "Proxy-Authorization")
 }
 
+func carryCookieAcrossRedirect(from, to *url.URL) bool {
+	return from != nil && to != nil && from.Scheme == "https" && to.Scheme == "https" &&
+		((IsTikTokMediaHost(from.Hostname()) && IsTikTokMediaHost(to.Hostname())) ||
+			(isUCMediaHost(from.Hostname()) && isUCMediaHost(to.Hostname())))
+}
+
+func isUCMediaHost(host string) bool {
+	h := strings.ToLower(strings.TrimSuffix(host, "."))
+	return h == "uc.cn" || strings.HasSuffix(h, ".uc.cn")
+}
+
 // applyHeaders sets the route's headers on a request to target. Credentials
-// go only to the source's own host, except that a TikTok route's Cookie goes
-// on to TikTok's other hosts over HTTPS: its play address redirects from
-// www.tiktok.com to a CDN host that answers 403 without it (#1063).
+// go only to the source's own host, except that a TikTok or UC route's Cookie
+// goes on to its other HTTPS hosts when the play address redirects to a CDN.
 func (r *proxyRoute) applyHeaders(dst http.Header, target *url.URL) {
 	sameHost := target != nil && r.sourceHost != "" && strings.EqualFold(target.Hostname(), r.sourceHost)
 	tiktok := target != nil && target.Scheme == "https" && IsTikTokMediaHost(r.sourceHost) && IsTikTokMediaHost(target.Hostname())
+	uc := target != nil && target.Scheme == "https" && isUCMediaHost(r.sourceHost) && isUCMediaHost(target.Hostname())
 	for k, v := range r.headers {
-		if !sameHost && isSensitiveHeader(k) && !(tiktok && strings.EqualFold(k, "Cookie")) {
+		if !sameHost && isSensitiveHeader(k) && !((tiktok || uc) && strings.EqualFold(k, "Cookie")) {
 			continue
 		}
 		dst.Set(k, v)
